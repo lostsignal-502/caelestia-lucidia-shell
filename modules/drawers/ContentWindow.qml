@@ -136,6 +136,18 @@ StyledWindow {
         }
     }
 
+    // Native Zero-Dependency Night Shift warm color-temperature overlay (click-through, 0% CPU!)
+    Rectangle {
+        anchors.fill: parent
+        z: 999
+        visible: LucidiaState.nightShiftEnabled
+        color: Qt.rgba(1.0, 0.52, 0.14, LucidiaState.nightShiftStrength * 0.28)
+
+        Behavior on color {
+            CAnim {}
+        }
+    }
+
     StyledRect {
         anchors.fill: parent
         opacity: (root.screenState.session && Config.session.enabled) || panels.popouts.detachedMode !== "" ? 0.5 : 0

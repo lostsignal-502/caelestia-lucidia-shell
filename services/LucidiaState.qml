@@ -17,6 +17,10 @@ Singleton {
     property bool audioReactiveRim: true
     property real audioBeatLevel: 0
 
+    // Native Zero-Dependency Night Shift / LiveDisplay warm color filter
+    property bool nightShiftEnabled: false
+    property real nightShiftStrength: 0.45
+
     // Built-in Pomodoro Focus Timer (rendered live inside Dynamic Island!)
     property bool focusVisible: false
     property bool focusRunning: false

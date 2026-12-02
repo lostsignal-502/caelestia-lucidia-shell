@@ -17,12 +17,42 @@ GlassRect {
     required property ScreenState screenState
 
     readonly property bool isRecording: Recorder.running
-    readonly property bool showHud: hudVisible && !isRecording
-    readonly property bool showFocus: LucidiaState.focusVisible && !isRecording && !showHud
+    readonly property bool showNotif: notifVisible && !isRecording
+    readonly property bool showHud: hudVisible && !isRecording && !showNotif
+    readonly property bool showFocus: LucidiaState.focusVisible && !isRecording && !showNotif && !showHud
     readonly property bool hasMedia: !!Players.active && (Players.active.trackTitle?.length ?? 0) > 0
-    readonly property bool showMedia: hasMedia && !collapsed && !isRecording && !showHud && !showFocus
+    readonly property bool showMedia: hasMedia && !collapsed && !isRecording && !showNotif && !showHud && !showFocus
     readonly property bool isPlaying: Players.active?.isPlaying ?? false
-    readonly property bool expanded: hoverArea.containsMouse && (showMedia || isRecording || showFocus)
+    readonly property bool expanded: hoverArea.containsMouse && (showMedia || isRecording || showFocus || showNotif)
+
+    // Live Notification Banner state inside Dynamic Island
+    property bool notifVisible: false
+    property int lastNotifCount: 0
+    property string notifTitle: ""
+    property string notifBody: ""
+
+    Timer {
+        id: notifBannerTimer
+        interval: 4000
+        onTriggered: root.notifVisible = false
+    }
+
+    Connections {
+        target: Notifs
+        function onListChanged(): void {
+            const count = Notifs.list.length;
+            if (root.hudReady && count > root.lastNotifCount && !PersistentState.doNotDisturb) {
+                const latest = Notifs.list[0];
+                if (latest) {
+                    root.notifTitle = latest.summary || latest.appName || "Notification";
+                    root.notifBody = latest.body || "";
+                    root.notifVisible = true;
+                    notifBannerTimer.restart();
+                }
+            }
+            root.lastNotifCount = count;
+        }
+    }
     property bool collapsed: false
     readonly property string artUrl: hasMedia ? Players.getArtUrl(Players.active) : ""
     readonly property real progress: {
@@ -91,6 +121,8 @@ GlassRect {
     implicitWidth: {
         if (isRecording)
             return recRow.implicitWidth + Tokens.padding.large * 1.4;
+        if (showNotif)
+            return Math.min(360, Math.max(220, notifRow.implicitWidth + Tokens.padding.large * 1.6));
         if (showHud)
             return 220;
         if (showFocus)
@@ -193,6 +225,48 @@ GlassRect {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Recorder.stop()
             }
+        }
+    }
+
+    // === STATE 1.25: Live Dynamic Island Notification Alert ===
+    Row {
+        id: notifRow
+
+        visible: root.showNotif
+        anchors.centerIn: parent
+        spacing: 8
+
+        MaterialIcon {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "notifications_active"
+            color: Colours.palette.m3primary
+            fontStyle: Tokens.font.icon.small
+            fill: 1
+        }
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, 150)
+            text: root.notifTitle
+            color: Colours.palette.m3onSurface
+            font: Tokens.font.label.medium
+            elide: Text.ElideRight
+        }
+
+        StyledText {
+            visible: root.notifBody.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, 120)
+            text: root.notifBody
+            color: Qt.alpha(Colours.palette.m3onSurface, 0.65)
+            font: Tokens.font.label.small
+            elide: Text.ElideRight
+        }
+
+        TransportBtn {
+            visible: root.expanded
+            icon: "close"
+            onClicked: root.notifVisible = false
         }
     }
 
@@ -416,7 +490,7 @@ GlassRect {
     Row {
         id: clockRow
 
-        visible: !root.isRecording && !root.showHud && !root.showFocus && !root.showMedia
+        visible: !root.isRecording && !root.showNotif && !root.showHud && !root.showFocus && !root.showMedia
         anchors.centerIn: parent
         spacing: Tokens.spacing.small
 

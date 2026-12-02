@@ -165,6 +165,63 @@ Item {
                 onClicked: LucidiaState.audioReactiveRim = !LucidiaState.audioReactiveRim
             }
         }
+
+        // LineageOS LiveDisplay / Native Night Shift Warmth Toggle + Slider
+        GlassRect {
+            Layout.fillWidth: true
+            implicitHeight: nightCol.implicitHeight + Tokens.padding.medium * 1.5
+            radius: Tokens.rounding.extraLarge
+            glassLevel: LucidiaState.nightShiftEnabled ? 2 : 1
+            color: LucidiaState.nightShiftEnabled ? Qt.alpha("#FF9F0A", 0.22) : Colours.glass.cardSurface
+
+            ColumnLayout {
+                id: nightCol
+
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.medium
+                spacing: 8
+
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    MaterialIcon {
+                        text: "nightlight"
+                        color: LucidiaState.nightShiftEnabled ? "#FF9F0A" : Colours.palette.m3onSurface
+                        fontStyle: Tokens.font.icon.medium
+                        fill: LucidiaState.nightShiftEnabled ? 1 : 0
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Tr.tr("Night Shift (Warm Filter)")
+                        color: Colours.palette.m3onSurface
+                        font: Tokens.font.label.large
+                    }
+
+                    StyledText {
+                        text: LucidiaState.nightShiftEnabled ? `${Math.round(LucidiaState.nightShiftStrength * 100)}%` : Tr.tr("Off")
+                        color: LucidiaState.nightShiftEnabled ? "#FF9F0A" : Qt.alpha(Colours.palette.m3onSurface, 0.55)
+                        font: Tokens.font.mono.small
+                    }
+                }
+
+                StudioSlider {
+                    visible: LucidiaState.nightShiftEnabled
+                    label: "Warmth"
+                    value: LucidiaState.nightShiftStrength
+                    minVal: 0.10
+                    maxVal: 0.85
+                    displayText: `${Math.round(value * 100)}%`
+                    onEdited: v => LucidiaState.nightShiftStrength = v
+                }
+            }
+
+            StateLayer {
+                z: -1
+                radius: parent.radius
+                onClicked: LucidiaState.nightShiftEnabled = !LucidiaState.nightShiftEnabled
+            }
+        }
     }
 
     component PresetPill: GlassRect {
