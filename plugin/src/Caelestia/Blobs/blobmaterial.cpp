@@ -148,6 +148,17 @@ bool BlobMaterialShader::updateUniformData(RenderState& state, QSGMaterial* newM
         memcpy(buf->data() + 1488, refractParams, 16);
     }
 
+    // Interactive cursor-tracking + audio-reactive rim params (offset 1504, 16 bytes)
+    if (buf->size() >= 1520) {
+        const float interactiveParams[4] = {
+            mat->m_pointerX,
+            mat->m_pointerY,
+            mat->m_pointerActive,
+            mat->m_audioBeat,
+        };
+        memcpy(buf->data() + 1504, interactiveParams, 16);
+    }
+
     return true;
 }
 

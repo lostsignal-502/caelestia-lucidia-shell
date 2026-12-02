@@ -151,6 +151,11 @@ QSGNode* BlobInvertedRect::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData
     material->m_refractStrength = static_cast<float>(m_group->refractionStrength());
     material->m_refractMix = static_cast<float>(m_group->refractionMix());
     material->m_hasBackdrop = (material->m_backdropTexture && texSize.width() > 2 && texSize.height() > 2) ? 1.0f : 0.0f;
+    const QPointF ptr = m_group->pointerPos();
+    material->m_pointerX = static_cast<float>(ptr.x());
+    material->m_pointerY = static_cast<float>(ptr.y());
+    material->m_pointerActive = static_cast<float>(m_group->pointerActive());
+    material->m_audioBeat = static_cast<float>(m_group->audioBeat());
 
     node->markDirty(QSGNode::DirtyMaterial);
 

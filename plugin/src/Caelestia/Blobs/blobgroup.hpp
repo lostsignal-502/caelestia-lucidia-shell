@@ -33,6 +33,9 @@ class BlobGroup : public QObject {
     Q_PROPERTY(QSizeF screenSize READ screenSize WRITE setScreenSize NOTIFY screenSizeChanged)
     Q_PROPERTY(qreal refractionStrength READ refractionStrength WRITE setRefractionStrength NOTIFY refractionStrengthChanged)
     Q_PROPERTY(qreal refractionMix READ refractionMix WRITE setRefractionMix NOTIFY refractionMixChanged)
+    Q_PROPERTY(QPointF pointerPos READ pointerPos WRITE setPointerPos NOTIFY pointerPosChanged)
+    Q_PROPERTY(qreal pointerActive READ pointerActive WRITE setPointerActive NOTIFY pointerActiveChanged)
+    Q_PROPERTY(qreal audioBeat READ audioBeat WRITE setAudioBeat NOTIFY audioBeatChanged)
 
 public:
     explicit BlobGroup(QObject* parent = nullptr);
@@ -74,6 +77,15 @@ public:
     [[nodiscard]] qreal refractionMix() const;
     void setRefractionMix(qreal m);
 
+    [[nodiscard]] QPointF pointerPos() const;
+    void setPointerPos(const QPointF& p);
+
+    [[nodiscard]] qreal pointerActive() const;
+    void setPointerActive(qreal a);
+
+    [[nodiscard]] qreal audioBeat() const;
+    void setAudioBeat(qreal b);
+
     // Called on the scene graph render thread from BlobShape::updatePaintNode
     [[nodiscard]] QSGTexture* backdropTexture(QQuickWindow* window, QSize& outTexSize);
 
@@ -103,6 +115,9 @@ signals:
     void screenSizeChanged();
     void refractionStrengthChanged();
     void refractionMixChanged();
+    void pointerPosChanged();
+    void pointerActiveChanged();
+    void audioBeatChanged();
 
 private:
     struct WindowTexEntry {
@@ -123,6 +138,9 @@ private:
     QSizeF m_screenSize{ 1920.0, 1080.0 };
     qreal m_refractionStrength = 34.0;
     qreal m_refractionMix = 0.92;
+    QPointF m_pointerPos{ -9999.0, -9999.0 };
+    qreal m_pointerActive = 0.0;
+    qreal m_audioBeat = 0.0;
     QMutex m_backdropMutex;
     QImage m_backdropImage;
     quint64 m_backdropVersion = 0;

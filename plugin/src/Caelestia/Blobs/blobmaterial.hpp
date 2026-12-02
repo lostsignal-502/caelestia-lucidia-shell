@@ -58,6 +58,10 @@ public:
     float m_refractStrength = 34.0f;
     float m_refractMix = 0.92f;
     float m_hasBackdrop = 0.0f;
+    float m_pointerX = -9999.0f;
+    float m_pointerY = -9999.0f;
+    float m_pointerActive = 0.0f;
+    float m_audioBeat = 0.0f;
 };
 
 class BlobMaterialShader : public QSGMaterialShader {

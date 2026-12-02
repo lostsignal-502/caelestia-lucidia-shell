@@ -195,6 +195,42 @@ void BlobGroup::setRefractionMix(qreal m) {
     markDirty();
 }
 
+QPointF BlobGroup::pointerPos() const {
+    return m_pointerPos;
+}
+
+void BlobGroup::setPointerPos(const QPointF& p) {
+    if (m_pointerPos == p)
+        return;
+    m_pointerPos = p;
+    emit pointerPosChanged();
+    markDirty();
+}
+
+qreal BlobGroup::pointerActive() const {
+    return m_pointerActive;
+}
+
+void BlobGroup::setPointerActive(qreal a) {
+    if (qFuzzyCompare(m_pointerActive, a))
+        return;
+    m_pointerActive = a;
+    emit pointerActiveChanged();
+    markDirty();
+}
+
+qreal BlobGroup::audioBeat() const {
+    return m_audioBeat;
+}
+
+void BlobGroup::setAudioBeat(qreal b) {
+    if (qFuzzyCompare(m_audioBeat, b))
+        return;
+    m_audioBeat = b;
+    emit audioBeatChanged();
+    markDirty();
+}
+
 QSGTexture* BlobGroup::backdropTexture(QQuickWindow* window, QSize& outTexSize) {
     if (!window) {
         outTexSize = QSize(1, 1);

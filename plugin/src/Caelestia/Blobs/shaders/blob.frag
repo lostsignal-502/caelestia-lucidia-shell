@@ -21,8 +21,9 @@ layout(std140, binding = 0) uniform buf {
     vec4 rectData[80];
     vec4 glassParams;      // x: enabled, y: specular, z: bevelPx, w: chromatic
     vec4 glassBorderColor; // rgb: specular tint, a: border opacity
-    vec4 backdropMetrics;  // x: screenW, y: screenH, z: texW, w: texH
-    vec4 refractParams;    // x: refractStrengthPx, y: refractMix, z: hasBackdrop, w: frostRadiusPx
+    vec4 backdropMetrics;   // x: screenW, y: screenH, z: texW, w: texH
+    vec4 refractParams;     // x: refractStrengthPx, y: refractMix, z: hasBackdrop, w: frostLod
+    vec4 interactiveParams; // x: pointerX, y: pointerY, z: pointerActive, w: audioBeat
 };
 
 layout(binding = 1) uniform sampler2D backdropTex;
@@ -366,12 +367,18 @@ void main() {
     float fresnel = pow(1.0 - clamp(normal3D.z, 0.0, 1.0), 2.2);
     float bevelGlow = curve * fresnel * specularStrength * 0.25;
 
-    // Razor-thin directional specular rim hairline
+    // Razor-thin directional specular rim hairline + cursor-tracked shimmer + audio-reactive beat glow
     float rimMask = smoothstep(-1.75, -0.2, mergedSdf) * smoothstep(0.55, -0.15, mergedSdf);
     float rimDir = 0.14
         + 0.74 * pow(max(dot(normal2D, normalize(vec2(-0.65, -0.75))), 0.0), 1.35)
         + 0.40 * pow(max(dot(normal2D, normalize(vec2(0.65, 0.75))), 0.0), 1.55);
-    float rimStrength = rimMask * glassBorderColor.a * rimDir;
+
+    // Cursor-tracked optical rim shimmer (follows pointer smoothly along curved glass edges!)
+    float ptrDist = length(pixel - interactiveParams.xy);
+    float ptrGlow = exp(-ptrDist * 0.009) * interactiveParams.z;
+    float beatGlow = interactiveParams.w * 0.55;
+
+    float rimStrength = rimMask * (glassBorderColor.a * (rimDir + beatGlow) + ptrGlow * 0.75);
 
     vec3 refractedRgb = color.rgb;
     float outAlpha = color.a;
@@ -403,8 +410,8 @@ void main() {
         outAlpha = mix(color.a, 0.80, refractMix);
     }
 
-    float specEnergy = (keySpec + bounceSpec) * specularStrength * 0.56 + bevelGlow;
-    float highlightAlpha = clamp(specEnergy + rimStrength, 0.0, 0.90);
+    float specEnergy = (keySpec + bounceSpec) * specularStrength * 0.56 + bevelGlow + ptrGlow * curve * 0.32 + beatGlow * curve * 0.22;
+    float highlightAlpha = clamp(specEnergy + rimStrength, 0.0, 0.94);
 
     vec3 glassRgb = mix(refractedRgb, glassBorderColor.rgb, clamp(highlightAlpha * 0.80, 0.0, 0.90));
     float finalAlpha = clamp(outAlpha + highlightAlpha * 0.40, outAlpha, 0.94) * coverage;
