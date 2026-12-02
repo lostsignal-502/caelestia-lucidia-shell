@@ -19,12 +19,13 @@ class AnimCurves : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(QList<qreal>, standard, DEFAULT_ARG({ 0.2, 0, 0, 1, 1, 1 }))
     CONFIG_GLOBAL_PROPERTY(QList<qreal>, standardAccel, DEFAULT_ARG({ 0.3, 0, 1, 1, 1, 1 }))
     CONFIG_GLOBAL_PROPERTY(QList<qreal>, standardDecel, DEFAULT_ARG({ 0, 0, 0, 1, 1, 1 }))
-    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveFastSpatial, DEFAULT_ARG({ 0.42, 1.67, 0.21, 0.9, 1, 1 }))
-    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveDefaultSpatial, DEFAULT_ARG({ 0.38, 1.21, 0.22, 1, 1, 1 }))
-    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveSlowSpatial, DEFAULT_ARG({ 0.39, 1.29, 0.35, 0.98, 1, 1 }))
-    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveFastEffects, DEFAULT_ARG({ 0.31, 0.94, 0.34, 1, 1, 1 }))
-    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveDefaultEffects, DEFAULT_ARG({ 0.34, 0.8, 0.34, 1, 1, 1 }))
-    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveSlowEffects, DEFAULT_ARG({ 0.34, 0.88, 0.34, 1, 1, 1 }))
+    // Apple macOS-inspired fluid spring & critically-damped easing curves (snappy acceleration, silky settle)
+    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveFastSpatial, DEFAULT_ARG({ 0.22, 1.08, 0.36, 1.0, 1, 1 }))
+    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveDefaultSpatial, DEFAULT_ARG({ 0.16, 1.0, 0.30, 1.0, 1, 1 }))
+    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveSlowSpatial, DEFAULT_ARG({ 0.20, 1.0, 0.32, 1.0, 1, 1 }))
+    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveFastEffects, DEFAULT_ARG({ 0.25, 1.0, 0.50, 1.0, 1, 1 }))
+    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveDefaultEffects, DEFAULT_ARG({ 0.22, 1.0, 0.36, 1.0, 1, 1 }))
+    CONFIG_GLOBAL_PROPERTY(QList<qreal>, expressiveSlowEffects, DEFAULT_ARG({ 0.20, 1.0, 0.36, 1.0, 1, 1 }))
 };
 
 class RoundingTokens : public settings::ObjectNode {
@@ -81,16 +82,17 @@ class FontSizeTokens : public settings::ObjectNode {
 class AnimDurationTokens : public settings::ObjectNode {
     CONFIG_NODE(AnimDurationTokens, settings::ObjectNode)
 
-    CONFIG_GLOBAL_PROPERTY(int, small, 200)
-    CONFIG_GLOBAL_PROPERTY(int, normal, 400)
-    CONFIG_GLOBAL_PROPERTY(int, large, 600)
-    CONFIG_GLOBAL_PROPERTY(int, extraLarge, 1000)
-    CONFIG_GLOBAL_PROPERTY(int, expressiveFastSpatial, 350)
-    CONFIG_GLOBAL_PROPERTY(int, expressiveDefaultSpatial, 500)
-    CONFIG_GLOBAL_PROPERTY(int, expressiveSlowSpatial, 650)
-    CONFIG_GLOBAL_PROPERTY(int, expressiveFastEffects, 150)
-    CONFIG_GLOBAL_PROPERTY(int, expressiveDefaultEffects, 200)
-    CONFIG_GLOBAL_PROPERTY(int, expressiveSlowEffects, 300)
+    // Snappier macOS-grade animation durations
+    CONFIG_GLOBAL_PROPERTY(int, small, 160)
+    CONFIG_GLOBAL_PROPERTY(int, normal, 280)
+    CONFIG_GLOBAL_PROPERTY(int, large, 420)
+    CONFIG_GLOBAL_PROPERTY(int, extraLarge, 700)
+    CONFIG_GLOBAL_PROPERTY(int, expressiveFastSpatial, 240)
+    CONFIG_GLOBAL_PROPERTY(int, expressiveDefaultSpatial, 340)
+    CONFIG_GLOBAL_PROPERTY(int, expressiveSlowSpatial, 460)
+    CONFIG_GLOBAL_PROPERTY(int, expressiveFastEffects, 120)
+    CONFIG_GLOBAL_PROPERTY(int, expressiveDefaultEffects, 180)
+    CONFIG_GLOBAL_PROPERTY(int, expressiveSlowEffects, 240)
 };
 
 class AppearanceTokens : public settings::ObjectNode {

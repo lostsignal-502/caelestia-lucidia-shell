@@ -265,9 +265,20 @@ class AppearanceAnim : public settings::ObjectNode {
 class AppearanceTransparency : public settings::ObjectNode {
     CONFIG_NODE(AppearanceTransparency, settings::ObjectNode)
 
-    CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
-    CONFIG_GLOBAL_PROPERTY(qreal, base, 0.85)
-    CONFIG_GLOBAL_PROPERTY(qreal, layers, 0.4)
+    CONFIG_GLOBAL_PROPERTY(bool, enabled, true)
+    CONFIG_GLOBAL_PROPERTY(qreal, base, 0.52)
+    CONFIG_GLOBAL_PROPERTY(qreal, layers, 0.34)
+};
+
+class AppearanceGlass : public settings::ObjectNode {
+    CONFIG_NODE(AppearanceGlass, settings::ObjectNode)
+
+    CONFIG_GLOBAL_PROPERTY(bool, enabled, true)
+    CONFIG_GLOBAL_PROPERTY(qreal, tintOpacity, 0.16)
+    CONFIG_GLOBAL_PROPERTY(qreal, specular, 0.95)
+    CONFIG_GLOBAL_PROPERTY(qreal, bevel, 26.0)
+    CONFIG_GLOBAL_PROPERTY(qreal, chromatic, 0.55)
+    CONFIG_GLOBAL_PROPERTY(qreal, borderOpacity, 0.55)
 };
 
 class AppearanceConfig : public settings::ObjectNode {
@@ -280,6 +291,7 @@ class AppearanceConfig : public settings::ObjectNode {
     CONFIG_SUBOBJECT(AppearanceFont, font)
     CONFIG_SUBOBJECT(AppearanceAnim, anim)
     CONFIG_SUBOBJECT(AppearanceTransparency, transparency)
+    CONFIG_SUBOBJECT(AppearanceGlass, glass)
 };
 
 } // namespace caelestia::shell::config
