@@ -9,7 +9,7 @@ import qs.services
 import qs.utils
 import qs.modules.bar.components.status
 
-StyledRect {
+GlassRect {
     id: root
 
     property color colour: Colours.palette.m3secondary
@@ -40,7 +40,7 @@ StyledRect {
         return false;
     }
 
-    color: Colours.tPalette.m3surfaceContainer
+    glassLevel: 1
     radius: Tokens.rounding.full
 
     clip: true

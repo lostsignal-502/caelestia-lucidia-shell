@@ -73,9 +73,6 @@ CustomMouseArea {
                 root.panels.osd.hovered = false;
             }
 
-            if (!dashboardShortcutActive)
-                screenState.dashboard = false;
-
             if (!utilitiesShortcutActive)
                 screenState.utilities = false;
 
@@ -211,16 +208,8 @@ CustomMouseArea {
                 screenState.launcher = false;
         }
 
-        // Show dashboard on hover
-        const showDashboard = Config.dashboard.showOnHover && inTopPanel(panels.dashboard, x, y);
-
-        // Always update visibility based on hover if not in shortcut mode
-        if (!dashboardShortcutActive) {
-            screenState.dashboard = showDashboard;
-        } else if (showDashboard) {
-            // If hovering over dashboard area while in shortcut mode, transition to hover control
-            dashboardShortcutActive = false;
-        }
+        // In Lucidia's floating Top Bar layout, Dashboard is toggled by clicking the Clock/Status pill
+        // (and closed by clicking outside via HyprlandFocusGrab), rather than accidental top-edge hover.
 
         // Show/hide dashboard on drag (for touchscreen devices)
         if (pressed && inTopPanel(panels.dashboard, dragStart.x, dragStart.y) && withinPanelWidth(panels.dashboard, x, y)) {

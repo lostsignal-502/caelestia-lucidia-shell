@@ -43,7 +43,9 @@ StyledRect {
     y: start + mask.y
     implicitHeight: end - start
     radius: Tokens.rounding.full
-    color: Colours.palette.m3primary
+    color: Colours.glass.enabled ? Qt.alpha(Colours.palette.m3primary, 0.82) : Colours.palette.m3primary
+    border.width: Colours.glass.enabled ? 1 : 0
+    border.color: Colours.glass.borderStrong
 
     Anim on start {
         id: startAnim

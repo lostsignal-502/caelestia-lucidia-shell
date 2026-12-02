@@ -12,73 +12,62 @@ Region {
     required property Panels panels
     required property var win
 
-    readonly property real borderThickness: win.contentItem.Config.border.thickness
-    readonly property real clampedThickness: win.contentItem.Config.border.clampedThickness
-
-    x: bar.clampedWidth + win.dragMaskPadding
-    y: clampedThickness + win.dragMaskPadding
-    width: win.width - bar.clampedWidth - clampedThickness - win.dragMaskPadding * 2
-    height: win.height - clampedThickness * 2 - win.dragMaskPadding * 2
-    intersection: Intersection.Xor
+    // Combine only the visible floating bar and active floating panels;
+    // the rest of the screen passes clicks straight through to Hyprland windows.
+    x: bar.visible ? bar.x : 0
+    y: bar.visible ? bar.y : 0
+    width: bar.visible ? bar.width : 0
+    height: bar.visible ? bar.height : 0
+    intersection: Intersection.Combine
 
     R {
         panel: root.panels.dashboard
-        y: 0
-        height: panel.height * (1 - root.panels.dashboard.offsetScale) + root.borderThickness
+        active: root.panels.dashboard.visible
     }
 
     R {
         panel: root.panels.launcher
-        y: root.win.height - height
-        height: panel.height * (1 - root.panels.launcher.offsetScale) + root.borderThickness
+        active: root.panels.launcher.visible
     }
 
     R {
-        id: sessionRegion
-
         panel: root.panels.sessionWrapper
-        x: root.win.width - width
-        width: panel.width * (1 - root.panels.session.offsetScale) + root.borderThickness + sidebarRegion.width
+        active: root.panels.session.visible
     }
 
     R {
-        id: sidebarRegion
-
         panel: root.panels.sidebar
-        x: root.win.width - width
-        width: panel.width * (1 - root.panels.sidebar.offsetScale) + root.borderThickness
+        active: root.panels.sidebar.visible
     }
 
     R {
         panel: root.panels.osdWrapper
-        x: root.win.width - width
-        width: panel.width * (1 - root.panels.osd.offsetScale) + root.borderThickness + sessionRegion.width
+        active: root.panels.osd.visible
     }
 
     R {
         panel: root.panels.notifications
-        y: 0
-        height: panel.height + root.borderThickness
+        active: root.panels.notifications.visible && root.panels.notifications.height > 0
     }
 
     R {
         panel: root.panels.utilities
-        y: root.win.height - height
-        height: panel.height * (1 - root.panels.utilities.offsetScale) + root.borderThickness
+        active: root.panels.utilities.visible
     }
 
     R {
         panel: root.panels.popoutsWrapper
-        width: panel.width * (1 - root.panels.popoutsWrapper.offsetScale)
+        active: root.panels.popouts.hasCurrent
     }
 
     component R: Region {
         required property Item panel
+        property bool active: true
 
-        x: panel.x + root.bar.implicitWidth
-        y: panel.y + root.borderThickness
-        width: panel.width
-        height: panel.height
-        intersection: Intersection.Subtract
+        x: active ? (root.panels.x + panel.x) : 0
+        y: active ? (root.panels.y + panel.y) : 0
+        width: active ? Math.max(0, panel.width) : 0
+        height: active ? Math.max(0, panel.height) : 0
+        intersection: Intersection.Combine
     }
 }

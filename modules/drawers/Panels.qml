@@ -35,15 +35,17 @@ Item {
     readonly property alias sidebar: sidebar
 
     anchors.fill: parent
-    anchors.margins: borderThickness
-    anchors.leftMargin: bar.implicitWidth
+    anchors.topMargin: bar.visible ? (bar.topMargin + bar.barHeight + 10) : 12
+    anchors.leftMargin: 16
+    anchors.rightMargin: 16
+    anchors.bottomMargin: 16
 
     Item {
         id: osdWrapper
 
         anchors.verticalCenter: parent.verticalCenter
         anchors.right: parent.right
-        anchors.rightMargin: sessionWrapper.anchors.rightMargin + session.width * (1 - session.offsetScale)
+        anchors.rightMargin: sessionWrapper.anchors.rightMargin + session.width * (1 - session.offsetScale) + (session.visible ? 12 : 0)
         clip: sidebar.visible || session.visible
 
         implicitWidth: osd.implicitWidth * (1 - osd.offsetScale)
@@ -79,7 +81,7 @@ Item {
 
         anchors.verticalCenter: parent.verticalCenter
         anchors.right: parent.right
-        anchors.rightMargin: sidebar.width * (1 - sidebar.offsetScale)
+        anchors.rightMargin: sidebar.visible ? (sidebar.width * (1 - sidebar.offsetScale) + 12) : 0
         clip: sidebar.visible
 
         implicitWidth: session.implicitWidth * (1 - session.offsetScale)
@@ -96,6 +98,7 @@ Item {
         }
     }
 
+    // Floating Centered Spotlight-style Liquid Glass Command Palette
     Launcher.Wrapper {
         id: launcher
 
@@ -104,9 +107,11 @@ Item {
         panels: root
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
+        anchors.top: parent.top
+        anchors.topMargin: Math.max(24, (parent.height - Math.min(parent.height * 0.72, 560)) * 0.28)
     }
 
+    // Floating Control Center / Dashboard directly below the Top Bar
     Dashboard.Wrapper {
         id: dashboard
 
@@ -120,7 +125,7 @@ Item {
         id: popoutsWrapper
 
         screen: root.screen
-        borderThickness: root.borderThickness
+        borderThickness: 0
     }
 
     Utilities.Wrapper {
@@ -142,6 +147,7 @@ Item {
         anchors.margins: Tokens.padding.medium
     }
 
+    // Floating Right-Side Liquid Glass Notification Sidebar
     Sidebar.Wrapper {
         id: sidebar
 

@@ -17,10 +17,11 @@ Item {
 
     readonly property bool disabled: Strings.testRegexList(Config.bar.excludedScreens, screen.name)
 
-    readonly property int clampedWidth: Math.max(Config.border.minThickness, implicitWidth)
-    readonly property int padding: Math.max(Tokens.padding.small, Config.border.thickness)
-    readonly property int contentWidth: Tokens.sizes.bar.innerWidth + padding * 2
-    readonly property int exclusiveZone: !disabled && (Config.bar.persistent || screenState.bar) ? contentWidth : Config.border.thickness
+    readonly property int topMargin: 10
+    readonly property int sideMargin: 16
+    readonly property int barHeight: 42
+    readonly property int clampedWidth: 0
+    readonly property int exclusiveZone: !disabled && !fullscreen && (Config.bar.persistent || screenState.bar) ? (barHeight + topMargin + 6) : 0
     readonly property bool shouldBeVisible: !fullscreen && !disabled && (Config.bar.persistent || screenState.bar || isHovered)
     property bool isHovered
 
@@ -28,60 +29,38 @@ Item {
         (content.item as Bar)?.closeTray();
     }
 
-    function checkPopout(y: real): void {
-        (content.item as Bar)?.checkPopout(y);
+    function checkPopout(pos: real): void {
+        (content.item as Bar)?.checkPopout(pos);
     }
 
-    function handleWheel(y: real, angleDelta: point): void {
-        (content.item as Bar)?.handleWheel(y, angleDelta);
+    function handleWheel(pos: real, angleDelta: point): void {
+        (content.item as Bar)?.handleWheel(pos, angleDelta);
     }
 
-    clip: true
-    visible: width > Config.border.thickness
-    implicitWidth: fullscreen ? 0 : Config.border.thickness
+    clip: false
+    visible: height > 1
+    implicitHeight: shouldBeVisible ? barHeight : 0
+    opacity: shouldBeVisible ? 1 : 0
 
-    states: State {
-        name: "visible"
-        when: root.shouldBeVisible
-
-        PropertyChanges {
-            root.implicitWidth: root.contentWidth
+    Behavior on implicitHeight {
+        Anim {
+            type: Anim.FastSpatial
         }
     }
 
-    transitions: [
-        Transition {
-            from: ""
-            to: "visible"
-
-            Anim {
-                target: root
-                property: "implicitWidth"
-            }
-        },
-        Transition {
-            from: "visible"
-            to: ""
-
-            Anim {
-                target: root
-                property: "implicitWidth"
-                type: Anim.Emphasized
-            }
+    Behavior on opacity {
+        Anim {
+            type: Anim.FastEffects
         }
-    ]
+    }
 
     Loader {
         id: content
 
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-
-        active: root.shouldBeVisible
+        anchors.fill: parent
+        active: root.shouldBeVisible || root.visible
 
         sourceComponent: Bar {
-            width: root.contentWidth
             screen: root.screen
             screenState: root.screenState
             popouts: root.popouts

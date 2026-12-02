@@ -12,27 +12,12 @@ Scope {
     required property ShellScreen screen
     required property Bar.BarWrapper bar
 
-    ExclusionZone {
-        anchors.left: true
-        exclusiveZone: root.bar.exclusiveZone
-    }
-
-    ExclusionZone {
-        anchors.top: true
-    }
-
-    ExclusionZone {
-        anchors.right: true
-    }
-
-    ExclusionZone {
-        anchors.bottom: true
-    }
-
-    component ExclusionZone: StyledWindow {
+    // Single top exclusion zone for the Lucidia Floating Top Bar (no 4-sided frame!)
+    StyledWindow {
         screen: root.screen
-        name: "border-exclusion"
-        exclusiveZone: contentItem.Config.border.thickness
+        name: "topbar-exclusion"
+        anchors.top: true
+        exclusiveZone: root.bar.exclusiveZone
         mask: Region {}
         implicitWidth: 1
         implicitHeight: 1

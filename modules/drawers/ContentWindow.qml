@@ -116,9 +116,7 @@ StyledWindow {
         active: {
             const s = root.screenState;
             const conf = root.contentItem.Config;
-            if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled) || (s.sidebar && conf.sidebar.enabled))
-                return true;
-            if (!conf.dashboard.showOnHover && s.dashboard && conf.dashboard.enabled)
+            if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled) || (s.sidebar && conf.sidebar.enabled) || (s.dashboard && conf.dashboard.enabled))
                 return true;
             if (panels.popouts.currentName.startsWith("traymenu") && (panels.popouts.current as StackView)?.depth > 1)
                 return true;
@@ -149,8 +147,9 @@ StyledWindow {
 
     Item {
         anchors.fill: parent
-        opacity: root.surfaceColour.a
-        layer.enabled: true
+        opacity: Colours.glass.enabled ? 1 : root.surfaceColour.a
+        // In Liquid Glass mode, the SDF shader draws the soft drop shadow directly with zero FBO/blur overhead!
+        layer.enabled: !Colours.glass.enabled
         layer.effect: MultiEffect {
             shadowEnabled: true
             blurMax: 15
@@ -160,42 +159,59 @@ StyledWindow {
         BlobGroup {
             id: blobGroup
 
-            color: root.surfaceColour
+            readonly property bool hasOpenWindows: (root.monitor?.activeWorkspace?.toplevels.values.length ?? 0) > 0
+
+            color: Colours.glass.enabled ? Colours.glass.surface : root.surfaceColour
             smoothing: root.contentItem.Config.border.smoothing
+            glassEnabled: Colours.glass.enabled
+            glassSpecular: Colours.glass.specular
+            glassBevel: Colours.glass.bevel
+            glassChromatic: Colours.glass.chromatic
+            glassBorderColor: Colours.glass.border
+            backdropPath: Wallpapers.current
+            screenSize: Qt.size(root.width, root.height)
+            refractionStrength: 42
+            refractionMix: hasOpenWindows ? 0.55 : 0.96
         }
 
-        BlobInvertedRect {
-            anchors.fill: parent
-            anchors.margins: -50 // Make border thicker to smooth out bulge from closed drawers
+        // Floating Top Liquid Glass Island Bar background (replaces Caelestia's 4-sided screen frame!)
+        BlobRect {
+            id: barBg
+
             group: blobGroup
-            radius: root.borderRounding
-            borderLeft: bar.implicitWidth - anchors.margins - root.sdfBorderOffset
-            borderRight: root.borderThickness - anchors.margins - root.sdfBorderOffset
-            borderTop: root.borderThickness - anchors.margins - root.sdfBorderOffset
-            borderBottom: root.borderThickness - anchors.margins - root.sdfBorderOffset
+            x: bar.x
+            y: bar.y
+            implicitWidth: bar.visible ? bar.width : 0
+            implicitHeight: bar.visible ? bar.height : 0
+            radius: bar.height / 2
+            deformScale: 0
         }
 
         PanelBg {
             id: dashBg
 
             panel: panels.dashboard
-            deformAmount: 0.1
+            deformAmount: 0.08
+            radius: Tokens.rounding.extraLarge
         }
 
         PanelBg {
             id: launcherBg
 
             panel: panels.launcher
-            deformAmount: 0.1
+            deformAmount: 0.08
+            radius: Tokens.rounding.extraLarge
         }
 
         PanelBg {
             id: sessionBg
 
             panel: panels.sessionWrapper
-            deformAmount: 0.2
-            x: panels.sessionWrapper.x + panels.session.x + bar.implicitWidth
-            implicitWidth: panels.session.width
+            deformAmount: 0.12
+            x: panels.x + panels.sessionWrapper.x + panels.session.x
+            y: panels.y + panels.sessionWrapper.y
+            implicitWidth: panels.session.visible ? panels.session.width : 0
+            radius: Tokens.rounding.extraLarge
         }
 
         PanelBg {
@@ -203,49 +219,47 @@ StyledWindow {
 
             panel: panels.sidebar
             deformAmount: 0.03
-            implicitHeight: panel.height * (1 / rawDeformMatrix.m22) + 2
+            radius: Tokens.rounding.extraLarge
+            implicitHeight: panel.visible ? (panel.height * (1 / rawDeformMatrix.m22) + 2) : 0
             exclude: panels.sidebar.offsetScale > 0.08 ? [] : [utilsBg]
-            bottomLeftRadius: Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
         }
 
         PanelBg {
             id: osdBg
 
             panel: panels.osdWrapper
-            deformAmount: 0.25
-            x: panels.osdWrapper.x + panels.osd.x + bar.implicitWidth
-            implicitWidth: panels.osd.width
+            deformAmount: 0.15
+            x: panels.x + panels.osdWrapper.x + panels.osd.x
+            y: panels.y + panels.osdWrapper.y
+            implicitWidth: panels.osd.visible ? panels.osd.width : 0
+            radius: Tokens.rounding.extraLarge
         }
 
         PanelBg {
             id: notifsBg
 
             panel: panels.notifications
+            radius: Tokens.rounding.extraLarge
         }
 
         PanelBg {
             id: utilsBg
 
             panel: panels.utilities
-            deformAmount: panels.sidebar.visible ? 0.1 : 0.15
+            deformAmount: panels.sidebar.visible ? 0.08 : 0.12
             exclude: panels.sidebar.offsetScale > 0.08 ? [] : [sidebarBg]
-            topLeftRadius: Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
+            radius: Tokens.rounding.extraLarge
         }
 
         PanelBg {
             id: popoutBg
 
-            // Extra width to prevent vertical movement deformation partially detaching panel from bar
-            property real extraWidth: panels.popouts.isDetached ? 0 : 0.2
-
             panel: panels.popoutsWrapper
-            deformAmount: panels.popouts.isDetached ? 0.05 : panels.popouts.hasCurrent ? 0.15 : 0.1
-            x: panels.popoutsWrapper.x + panels.popouts.x + bar.implicitWidth - panels.popouts.width * extraWidth
-            implicitWidth: panels.popouts.width * (1 + extraWidth)
-
-            Behavior on extraWidth {
-                Anim {}
-            }
+            deformAmount: 0.06
+            x: panels.x + panels.popoutsWrapper.x + panels.popouts.x
+            y: panels.y + panels.popoutsWrapper.y
+            implicitWidth: panels.popouts.hasCurrent ? panels.popouts.width : 0
+            radius: Tokens.rounding.extraLarge
         }
     }
 
@@ -301,7 +315,11 @@ StyledWindow {
             id: bar
 
             anchors.top: parent.top
-            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: bar.topMargin
+            anchors.leftMargin: bar.sideMargin
+            anchors.rightMargin: bar.sideMargin
 
             screen: root.screen
             screenState: root.screenState
@@ -337,13 +355,13 @@ StyledWindow {
 
     component PanelBg: BlobRect {
         required property Item panel
-        property real deformAmount: 0.15
+        property real deformAmount: 0.12
 
         group: blobGroup
-        x: panel.x + bar.implicitWidth
-        y: panel.y + root.borderThickness
-        implicitWidth: panel.width
-        implicitHeight: panel.height
+        x: panels.x + panel.x
+        y: panels.y + panel.y
+        implicitWidth: panel.visible ? panel.width : 0
+        implicitHeight: panel.visible ? panel.height : 0
         radius: Tokens.rounding.extraLarge
         deformScale: (deformAmount * Config.appearance.deformScale) / 10000
     }

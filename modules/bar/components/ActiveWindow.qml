@@ -82,9 +82,22 @@ Item {
         return previous[columns] > threshold;
     }
 
-    clip: true
-    implicitWidth: Math.max(icon.implicitWidth, current.implicitHeight)
-    implicitHeight: icon.implicitHeight + current.implicitWidth + current.anchors.topMargin
+    clip: false
+    implicitWidth: Math.max(icon.implicitWidth, current.implicitHeight, closeAppBtn.implicitWidth)
+    implicitHeight: (Hypr.activeToplevel ? closeAppBtn.implicitHeight + Tokens.spacing.small : 0) + icon.implicitHeight + current.implicitWidth + current.anchors.topMargin
+
+    // macOS red traffic-light Close App button (visible whenever an app window is focused)
+    MacCloseButton {
+        id: closeAppBtn
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        z: 10
+
+        buttonSize: 14
+        visible: !!Hypr.activeToplevel
+        onClicked: Hypr.dispatch("killactive")
+    }
 
     Loader {
         asynchronous: true
@@ -116,6 +129,8 @@ Item {
         id: icon
 
         anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: closeAppBtn.visible ? closeAppBtn.bottom : parent.top
+        anchors.topMargin: closeAppBtn.visible ? Tokens.spacing.small : 0
 
         animate: true
         text: Icons.getAppCategoryIcon(Hypr.activeToplevel?.lastIpcObject.class, "desktop_windows")

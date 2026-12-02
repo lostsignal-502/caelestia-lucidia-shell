@@ -68,8 +68,18 @@ ClipRect {
     implicitWidth: Tokens.sizes.bar.innerWidth
     implicitHeight: workspaces.layoutHeight + workspaces.anchors.margins * 2
 
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.glass.enabled ? Colours.glass.surfaceSubtle : Colours.tPalette.m3surfaceContainer
     radius: Tokens.rounding.full
+
+    Rectangle {
+        anchors.fill: parent
+        z: 10
+        visible: Colours.glass.enabled
+        radius: root.radius
+        color: "transparent"
+        border.width: 1
+        border.color: Colours.glass.border
+    }
 
     Item {
         anchors.fill: parent
