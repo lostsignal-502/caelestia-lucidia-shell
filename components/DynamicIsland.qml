@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Services.UPower
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.State
@@ -107,6 +108,19 @@ GlassRect {
             const mon = Brightness.monitors[0];
             if (mon)
                 root.triggerHud("brightness_6", mon.brightness, `${Math.round(mon.brightness * 100)}%`);
+        }
+    }
+
+    // iOS-style Charging / Low-Battery Live Activity inside Dynamic Island
+    Connections {
+        target: UPower.displayDevice
+        function onStateChanged(): void {
+            const st = UPower.displayDevice.state;
+            const pct = UPower.displayDevice.percentage;
+            if (st === UPowerDeviceState.Charging || st === UPowerDeviceState.FullyCharged)
+                root.triggerHud("bolt", pct, `Charging ${Math.round(pct * 100)}%`);
+            else if (st === UPowerDeviceState.Discharging && pct <= 0.15)
+                root.triggerHud("battery_alert", pct, `Low ${Math.round(pct * 100)}%`);
         }
     }
 
@@ -325,8 +339,8 @@ GlassRect {
 
         MaterialIcon {
             anchors.verticalCenter: parent.verticalCenter
-            text: "timer"
-            color: "#FEBC2E"
+            text: LucidiaState.stopwatchMode ? "pace" : "timer"
+            color: LucidiaState.stopwatchMode ? "#30D158" : "#FEBC2E"
             fontStyle: Tokens.font.icon.small
             fill: 1
         }
@@ -350,7 +364,7 @@ GlassRect {
             }
 
             TransportBtn {
-                icon: "add"
+                icon: LucidiaState.stopwatchMode ? "refresh" : "add"
                 onClicked: LucidiaState.addFocusMinutes(5)
             }
 

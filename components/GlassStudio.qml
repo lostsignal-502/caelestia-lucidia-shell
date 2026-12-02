@@ -7,6 +7,7 @@ import Caelestia.I18n
 import qs.components
 import qs.components.controls
 import qs.services
+import qs.utils
 
 Item {
     id: root
@@ -220,6 +221,39 @@ Item {
                 z: -1
                 radius: parent.radius
                 onClicked: LucidiaState.nightShiftEnabled = !LucidiaState.nightShiftEnabled
+            }
+        }
+
+        // macOS "About This Mac" style Lucidia System Identity Badge
+        GlassRect {
+            Layout.fillWidth: true
+            implicitHeight: aboutRow.implicitHeight + 16
+            radius: Tokens.rounding.large
+            glassLevel: 0
+            glassHighlight: false
+
+            RowLayout {
+                id: aboutRow
+
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 8
+
+                MaterialIcon {
+                    text: "auto_awesome"
+                    color: Colours.palette.m3primary
+                    fontStyle: Tokens.font.icon.small
+                    fill: 1
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: `Lucidia · ${SysInfo.wm} · ${SysInfo.kernel}`
+                    color: Qt.alpha(Colours.palette.m3onSurface, 0.65)
+                    font: Tokens.font.mono.small
+                    elide: Text.ElideRight
+                }
             }
         }
     }
