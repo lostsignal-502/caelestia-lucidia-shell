@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+
 #include <qcolor.h>
 #include <qhash.h>
 #include <qimage.h>
@@ -99,6 +101,7 @@ public:
     [[nodiscard]] BlobInvertedRect* invertedRect() const;
 
     void markDirty();
+    void markVisualDirty();
     void markShapeDirty(BlobShape* source);
     void ensurePhysicsUpdated();
 
@@ -143,7 +146,7 @@ private:
     qreal m_audioBeat = 0.0;
     QMutex m_backdropMutex;
     QImage m_backdropImage;
-    quint64 m_backdropVersion = 0;
+    std::atomic<quint64> m_backdropVersion{ 0 };
     QHash<QQuickWindow*, WindowTexEntry> m_windowTextures;
     QList<BlobShape*> m_shapes;
     BlobInvertedRect* m_invertedRect = nullptr;

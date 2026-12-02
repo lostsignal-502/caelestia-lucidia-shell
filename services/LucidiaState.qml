@@ -96,9 +96,14 @@ Singleton {
         }
     }
 
-    // Lightweight audio-reactive beat pulse when music is playing (only active while playing!)
-    ServiceRef {
-        service: Audio.cava
+    // Lazy CAVA binding: literal 0% CPU when music is not playing or audio-reactive rim is off!
+    Loader {
+        active: root.audioReactiveRim && (Players.active?.isPlaying ?? false)
+        sourceComponent: Item {
+            ServiceRef {
+                service: Audio.cava
+            }
+        }
     }
 
     Timer {

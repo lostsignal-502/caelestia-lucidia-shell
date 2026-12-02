@@ -274,8 +274,8 @@ void BlobShape::collectNearbyRects(float pad, QVector<BlobShape*>& rectShapes) {
         if (other->isInvertedRect())
             continue;
 
-        // Skip zero-size rects
-        if (other->width() <= 0 || other->height() <= 0)
+        // Skip hidden or zero-size rects so shader rectCount stays minimal
+        if (!other->isVisible() || other->width() <= 0 || other->height() <= 0)
             continue;
 
         if (isExcluded(other))

@@ -47,7 +47,7 @@ void BlobGroup::setColor(const QColor& c) {
         return;
     m_color = c;
     emit colorChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 bool BlobGroup::cornerFill() const {
@@ -71,7 +71,7 @@ void BlobGroup::setGlassEnabled(bool e) {
         return;
     m_glassEnabled = e;
     emit glassEnabledChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 qreal BlobGroup::glassSpecular() const {
@@ -83,7 +83,7 @@ void BlobGroup::setGlassSpecular(qreal s) {
         return;
     m_glassSpecular = s;
     emit glassSpecularChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 qreal BlobGroup::glassBevel() const {
@@ -95,7 +95,7 @@ void BlobGroup::setGlassBevel(qreal b) {
         return;
     m_glassBevel = b;
     emit glassBevelChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 qreal BlobGroup::glassChromatic() const {
@@ -107,7 +107,7 @@ void BlobGroup::setGlassChromatic(qreal c) {
         return;
     m_glassChromatic = c;
     emit glassChromaticChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 QColor BlobGroup::glassBorderColor() const {
@@ -119,7 +119,7 @@ void BlobGroup::setGlassBorderColor(const QColor& c) {
         return;
     m_glassBorderColor = c;
     emit glassBorderColorChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 QString BlobGroup::backdropPath() const {
@@ -152,11 +152,11 @@ void BlobGroup::setBackdropPath(const QString& path) {
     {
         QMutexLocker lock(&m_backdropMutex);
         m_backdropImage = loaded;
-        ++m_backdropVersion;
+        m_backdropVersion.fetch_add(1, std::memory_order_release);
     }
 
     emit backdropPathChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 QSizeF BlobGroup::screenSize() const {
@@ -168,7 +168,7 @@ void BlobGroup::setScreenSize(const QSizeF& size) {
         return;
     m_screenSize = size;
     emit screenSizeChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 qreal BlobGroup::refractionStrength() const {
@@ -180,7 +180,7 @@ void BlobGroup::setRefractionStrength(qreal s) {
         return;
     m_refractionStrength = s;
     emit refractionStrengthChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 qreal BlobGroup::refractionMix() const {
@@ -192,7 +192,7 @@ void BlobGroup::setRefractionMix(qreal m) {
         return;
     m_refractionMix = m;
     emit refractionMixChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 QPointF BlobGroup::pointerPos() const {
@@ -200,11 +200,16 @@ QPointF BlobGroup::pointerPos() const {
 }
 
 void BlobGroup::setPointerPos(const QPointF& p) {
-    if (m_pointerPos == p)
+    // 2.5px deadzone + skip when pointer is not hovering glass -> eliminates 1000Hz polish/repaint storms!
+    if (m_pointerActive <= 0.001) {
+        m_pointerPos = p;
+        return;
+    }
+    if (std::abs(p.x() - m_pointerPos.x()) < 2.5 && std::abs(p.y() - m_pointerPos.y()) < 2.5)
         return;
     m_pointerPos = p;
     emit pointerPosChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 qreal BlobGroup::pointerActive() const {
@@ -212,11 +217,11 @@ qreal BlobGroup::pointerActive() const {
 }
 
 void BlobGroup::setPointerActive(qreal a) {
-    if (qFuzzyCompare(m_pointerActive, a))
+    if (std::abs(m_pointerActive - a) < 0.01)
         return;
     m_pointerActive = a;
     emit pointerActiveChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 qreal BlobGroup::audioBeat() const {
@@ -224,11 +229,11 @@ qreal BlobGroup::audioBeat() const {
 }
 
 void BlobGroup::setAudioBeat(qreal b) {
-    if (qFuzzyCompare(m_audioBeat, b))
+    if (std::abs(m_audioBeat - b) < 0.015)
         return;
     m_audioBeat = b;
     emit audioBeatChanged();
-    markDirty();
+    markVisualDirty();
 }
 
 QSGTexture* BlobGroup::backdropTexture(QQuickWindow* window, QSize& outTexSize) {
@@ -237,16 +242,17 @@ QSGTexture* BlobGroup::backdropTexture(QQuickWindow* window, QSize& outTexSize) 
         return nullptr;
     }
 
+    // Lock-free fast path on the render thread (zero mutex overhead on 99.99% of frames!)
+    const quint64 currentVersion = m_backdropVersion.load(std::memory_order_acquire);
+    auto it = m_windowTextures.find(window);
+    if (it != m_windowTextures.end() && it->texture && it->version == currentVersion) {
+        outTexSize = it->texSize;
+        return it->texture;
+    }
+
     QImage imgCopy;
-    quint64 currentVersion = 0;
     {
         QMutexLocker lock(&m_backdropMutex);
-        currentVersion = m_backdropVersion;
-        auto it = m_windowTextures.find(window);
-        if (it != m_windowTextures.end() && it->texture && it->version == currentVersion) {
-            outTexSize = it->texSize;
-            return it->texture;
-        }
         imgCopy = m_backdropImage;
     }
 
@@ -312,11 +318,26 @@ BlobInvertedRect* BlobGroup::invertedRect() const {
 void BlobGroup::markDirty() {
     m_physicsUpdated = false;
     for (auto* shape : std::as_const(m_shapes)) {
+        if (!shape->isVisible() && shape->width() <= 0 && shape->height() <= 0)
+            continue;
         shape->polish();
         shape->update();
     }
     if (m_invertedRect) {
         static_cast<BlobShape*>(m_invertedRect)->polish();
+        static_cast<BlobShape*>(m_invertedRect)->update();
+    }
+}
+
+void BlobGroup::markVisualDirty() {
+    // Fast path for pure shader-uniform updates (pointer, beat, glass params):
+    // skips CPU polish/physics/O(N^2) geometry work completely and skips hidden shapes!
+    for (auto* shape : std::as_const(m_shapes)) {
+        if (!shape->isVisible() || shape->width() <= 0 || shape->height() <= 0)
+            continue;
+        shape->update();
+    }
+    if (m_invertedRect && static_cast<BlobShape*>(m_invertedRect)->isVisible()) {
         static_cast<BlobShape*>(m_invertedRect)->update();
     }
 }

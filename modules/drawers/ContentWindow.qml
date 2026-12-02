@@ -191,6 +191,7 @@ StyledWindow {
             id: barBg
 
             group: blobGroup
+            visible: bar.visible
             x: bar.x
             y: bar.y
             implicitWidth: bar.visible ? bar.width : 0
@@ -394,6 +395,7 @@ StyledWindow {
         property real deformAmount: 0.12
 
         group: blobGroup
+        visible: panel.visible
         x: panels.x + panel.x
         y: panels.y + panel.y
         implicitWidth: panel.visible ? panel.width : 0
