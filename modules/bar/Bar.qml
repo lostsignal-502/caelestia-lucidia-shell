@@ -121,6 +121,8 @@ Item {
 
             // macOS Minimized Windows Restore Pill (auto-appears when windows are shrunk via Amber dot!)
             GlassRect {
+                id: minPill
+
                 readonly property int minCount: {
                     const ws = Hypr.workspaces.values.find(w => w.name === "special:minimized");
                     return ws ? ws.toplevels.values.length : 0;
@@ -149,7 +151,7 @@ Item {
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: minCount.toString()
+                        text: minPill.minCount.toString()
                         color: Colours.palette.m3onSurface
                         font: Tokens.font.label.small
                     }
