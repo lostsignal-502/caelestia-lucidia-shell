@@ -38,23 +38,46 @@ Item {
         layer.enabled: true
         opacity: root.fallbackColour.a
 
-        MaterialShape {
+        StyledRect {
             id: shape
 
-            implicitSize: root.width
-            shape: MaterialShape.Cookie12Sided
-            color: Qt.alpha(root.fallbackColour, 1)
+            property int shape: 0
 
-            Anim on rotation {
-                running: true
-                paused: !Players.active?.isPlaying
-                from: 360
-                to: 0
-                duration: 23500
-                easing.type: Easing.Linear
-                loops: Animation.Infinite
+            // Exact radial distance from center to rounded-rect edge for audio visualiser bars
+            function distanceAtAngle(angleDeg: real): real {
+                const rad = angleDeg * Math.PI / 180;
+                const ca = Math.abs(Math.cos(rad));
+                const sa = Math.abs(Math.sin(rad));
+                const half = Math.max(1, width / 2);
+                const r = Math.min(radius, half);
+                const inner = half - r;
+                const distBox = half / Math.max(ca, sa, 1e-4);
+                const px = distBox * ca;
+                const py = distBox * sa;
+                if (px <= inner || py <= inner)
+                    return distBox;
+                // Intersect ray with corner arc centered at (inner, inner) of radius r
+                const b = inner * (ca + sa);
+                const c = inner * inner * 2 - r * r;
+                const disc = Math.max(0, b * b - c);
+                return b + Math.sqrt(disc);
             }
+
+            anchors.fill: parent
+            radius: Colours.glass.enabled ? Tokens.rounding.extraLarge : width / 2
+            color: Qt.alpha(root.fallbackColour, 1)
         }
+    }
+
+    // Crisp Liquid Glass specular rim around cover art
+    Rectangle {
+        anchors.fill: parent
+        z: 5
+        visible: Colours.glass.enabled
+        radius: Tokens.rounding.extraLarge
+        color: "transparent"
+        border.width: 1
+        border.color: Colours.glass.borderStrong
     }
 
     MaterialIcon {

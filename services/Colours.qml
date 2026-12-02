@@ -23,6 +23,7 @@ Singleton {
     readonly property M3Palette current: M3Palette {}
     readonly property M3Palette preview: M3Palette {}
     readonly property Transparency transparency: Transparency {}
+    readonly property Glass glass: Glass {}
     readonly property alias wallLuminance: analyser.luminance
 
     property bool cooldownPending
@@ -47,6 +48,14 @@ Singleton {
     }
 
     function layer(c: color, layer: var): color {
+        if (glass.enabled) {
+            if (layer === 0)
+                return Qt.alpha(c, glass.tintOpacity);
+            const lvl = layer ?? 1;
+            const alpha = Math.min(0.65, glass.tintOpacity + 0.06 * lvl);
+            return alterColour(c, alpha, lvl);
+        }
+
         if (!transparency.enabled)
             return c;
 
@@ -84,14 +93,19 @@ Singleton {
 
     function reloadHyprRules(): void {
         let rule, trEnabled;
+        const blurOn = transparency.enabled || glass.enabled;
         if (Hypr.usingLua) {
             rule = `eval hl.layer_rule({ match = { namespace = "caelestia-drawers" }, %1 = %2 })`;
-            trEnabled = transparency.enabled;
+            trEnabled = blurOn;
         } else {
             rule = "keyword layerrule %1 %2, match:namespace caelestia-drawers";
-            trEnabled = transparency.enabled ? 1 : 0;
+            trEnabled = blurOn ? 1 : 0;
         }
-        Hypr.extras.batchMessage([rule.arg("blur").arg(trEnabled), rule.arg("ignore_alpha").arg(Math.max(0, transparency.base - 0.03))]);
+        const ignoreAlpha = glass.enabled ? 0.08 : Math.max(0, transparency.base - 0.03);
+        Hypr.extras.batchMessage([
+            rule.arg("blur").arg(trEnabled),
+            rule.arg("ignore_alpha").arg(ignoreAlpha)
+        ]);
     }
 
     function requestReloadHyprRules(): void {
@@ -164,6 +178,27 @@ Singleton {
                 cAnimCompleteTimer.start();
             root.lastBaseTransparency = base;
         }
+    }
+
+    component Glass: QtObject {
+        readonly property bool enabled: Tokens.glass.enabled
+        readonly property real tintOpacity: Math.max(0.12, Math.min(0.95, Tokens.glass.tintOpacity + (root.light ? 0.08 : 0)))
+        readonly property real specular: Math.max(0, Math.min(1.5, Tokens.glass.specular))
+        readonly property real bevel: Math.max(4, Math.min(48, Tokens.glass.bevel))
+        readonly property real chromatic: Math.max(0, Math.min(1, Tokens.glass.chromatic))
+        readonly property real borderOpacity: Math.max(0, Math.min(1, Tokens.glass.borderOpacity))
+
+        readonly property color surface: Qt.alpha(root.palette.m3surface, tintOpacity)
+        readonly property color cardSurface: root.light ? Qt.alpha("#ffffff", 0.18) : Qt.alpha("#0a0a0e", 0.14)
+        readonly property color surfaceElevated: root.light ? Qt.alpha("#ffffff", 0.30) : Qt.alpha("#ffffff", 0.08)
+        readonly property color surfaceSubtle: root.light ? Qt.alpha("#000000", 0.05) : Qt.alpha("#000000", 0.12)
+        readonly property color border: Qt.alpha("#ffffff", root.light ? 0.50 : 0.22)
+        readonly property color borderSubtle: Qt.alpha("#ffffff", root.light ? 0.24 : 0.09)
+        readonly property color borderStrong: Qt.alpha("#ffffff", root.light ? 0.72 : 0.36)
+        readonly property color highlight: Qt.alpha("#ffffff", root.light ? 0.32 : 0.14)
+        readonly property color shadow: Qt.alpha(root.palette.m3shadow, root.light ? 0.18 : 0.38)
+
+        onEnabledChanged: root.requestReloadHyprRules()
     }
 
     component M3TPalette: QtObject {
