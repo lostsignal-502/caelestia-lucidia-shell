@@ -14,7 +14,7 @@ import qs.components.widgets
 import qs.services
 import qs.utils
 
-StyledRect {
+GlassRect {
     id: root
 
     readonly property bool sessionControlsShown: GlobalConfig.lock.enableSessionControls && hover.hovered
@@ -22,6 +22,7 @@ StyledRect {
         const diff = width / 391 - 1; // 391 is the width at 1080 height screen
         return 1 + Math.pow(Math.abs(diff), 0.8) * Math.sign(diff);
     }
+    glassLevel: 1
 
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2
     radius: Tokens.rounding.extraLarge

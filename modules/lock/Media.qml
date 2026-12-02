@@ -16,7 +16,17 @@ ClipRect {
 
     implicitHeight: layout.implicitHeight + layout.anchors.margins * 2
     radius: Tokens.rounding.extraLarge
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.glass.enabled ? Colours.glass.cardSurface : Colours.tPalette.m3surfaceContainer
+
+    Rectangle {
+        anchors.fill: parent
+        z: 10
+        visible: Colours.glass.enabled
+        radius: root.radius
+        color: "transparent"
+        border.width: 1
+        border.color: Colours.glass.borderSubtle
+    }
 
     FadeImage {
         anchors.fill: parent

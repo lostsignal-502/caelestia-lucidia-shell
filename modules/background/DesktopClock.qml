@@ -60,14 +60,14 @@ Item {
             }
         }
 
-        StyledRect {
+        GlassRect {
             id: backgroundPlate
 
             visible: root.bgEnabled
             anchors.fill: parent
             radius: Tokens.rounding.extraLarge * root.clockScale
             opacity: Config.background.desktopClock.background.opacity
-            color: Colours.palette.m3surface
+            glassLevel: 1
 
             layer.enabled: root.blurEnabled
         }
