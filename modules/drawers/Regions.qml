@@ -75,6 +75,11 @@ Region {
         active: root.panels.clipboardSheet.visible
     }
 
+    R {
+        panel: root.panels.scratchpadSheet
+        active: root.panels.scratchpadSheet.visible
+    }
+
     component R: Region {
         required property Item panel
         property bool active: true

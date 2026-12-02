@@ -37,6 +37,7 @@ Item {
     readonly property alias glassStudio: glassStudio
     readonly property alias workspaceExpose: workspaceExpose
     readonly property alias clipboardSheet: clipboardSheet
+    readonly property alias scratchpadSheet: scratchpadSheet
 
     anchors.fill: parent
     anchors.topMargin: bar.visible ? (bar.topMargin + bar.barHeight + 10) : 12
@@ -194,5 +195,16 @@ Item {
         anchors.top: parent.top
         anchors.right: parent.right
         sourceComponent: ClipboardSheet {}
+    }
+
+    // Floating Liquid Glass Scratchpad / Sticky Notes (top-right below Top Bar)
+    Loader {
+        id: scratchpadSheet
+
+        active: LucidiaState.scratchpadOpen
+        visible: active
+        anchors.top: parent.top
+        anchors.right: parent.right
+        sourceComponent: ScratchpadSheet {}
     }
 }

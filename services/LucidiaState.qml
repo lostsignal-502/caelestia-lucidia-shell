@@ -12,6 +12,7 @@ Singleton {
     property bool glassStudioOpen: false
     property bool workspaceExposeOpen: false
     property bool clipboardOpen: false
+    property bool scratchpadOpen: false
 
     // Audio-reactive Liquid Glass specular rim toggle
     property bool audioReactiveRim: true
@@ -21,9 +22,13 @@ Singleton {
     property bool nightShiftEnabled: false
     property real nightShiftStrength: 0.45
 
-    // Built-in Pomodoro Focus Timer (rendered live inside Dynamic Island!)
+    // Hyprland Translucent Glass Windows toggle (applies live opacity to app windows!)
+    property bool glassWindowsEnabled: false
+
+    // Built-in Pomodoro Focus Timer & Stopwatch (rendered live inside Dynamic Island!)
     property bool focusVisible: false
     property bool focusRunning: false
+    property bool stopwatchMode: false
     property int focusTotalSeconds: 1500
     property int focusRemainingSeconds: 1500
 
@@ -31,6 +36,7 @@ Singleton {
         glassStudioOpen = false;
         workspaceExposeOpen = false;
         clipboardOpen = false;
+        scratchpadOpen = false;
     }
 
     function toggleGlassStudio(): void {
@@ -51,9 +57,36 @@ Singleton {
         clipboardOpen = next;
     }
 
+    function toggleScratchpad(): void {
+        const next = !scratchpadOpen;
+        closeAllPopovers();
+        scratchpadOpen = next;
+    }
+
+    function toggleGlassWindows(): void {
+        glassWindowsEnabled = !glassWindowsEnabled;
+        const activeOp = glassWindowsEnabled ? "0.88" : "1.0";
+        const inactiveOp = glassWindowsEnabled ? "0.78" : "1.0";
+        Quickshell.execDetached(["hyprctl", "--batch", `keyword decoration:active_opacity ${activeOp} ; keyword decoration:inactive_opacity ${inactiveOp}`]);
+    }
+
+    function pickColor(): void {
+        closeAllPopovers();
+        Quickshell.execDetached(["sh", "-c", "HEX=$(hyprpicker -a); [ -n \"$HEX\" ] && notify-send -a Lucidia 'Color Picked' \"Copied $HEX to clipboard\""]);
+    }
+
     function startFocus(minutes: int): void {
+        stopwatchMode = false;
         focusTotalSeconds = Math.max(60, minutes * 60);
         focusRemainingSeconds = focusTotalSeconds;
+        focusVisible = true;
+        focusRunning = true;
+    }
+
+    function startStopwatch(): void {
+        stopwatchMode = true;
+        focusRemainingSeconds = 0;
+        focusTotalSeconds = 0;
         focusVisible = true;
         focusRunning = true;
     }
@@ -67,6 +100,10 @@ Singleton {
     }
 
     function addFocusMinutes(mins: int): void {
+        if (stopwatchMode) {
+            focusRemainingSeconds = 0;
+            return;
+        }
         focusRemainingSeconds = Math.max(60, focusRemainingSeconds + mins * 60);
         focusTotalSeconds = Math.max(focusTotalSeconds, focusRemainingSeconds);
     }
@@ -74,6 +111,7 @@ Singleton {
     function stopFocus(): void {
         focusRunning = false;
         focusVisible = false;
+        stopwatchMode = false;
         focusRemainingSeconds = 1500;
         focusTotalSeconds = 1500;
     }
@@ -90,7 +128,9 @@ Singleton {
         interval: 1000
         repeat: true
         onTriggered: {
-            if (root.focusRemainingSeconds > 1) {
+            if (root.stopwatchMode) {
+                root.focusRemainingSeconds += 1;
+            } else if (root.focusRemainingSeconds > 1) {
                 root.focusRemainingSeconds -= 1;
             } else {
                 root.focusRemainingSeconds = 0;
@@ -120,7 +160,6 @@ Singleton {
                 root.audioBeatLevel = 0;
                 return;
             }
-            // Low-frequency bass bins drive the subtle glass rim pulse
             const bass = ((vals[0] ?? 0) + (vals[1] ?? 0) + (vals[2] ?? 0)) / 3.0;
             root.audioBeatLevel = Math.max(0, Math.min(1, bass * 1.15));
         }
