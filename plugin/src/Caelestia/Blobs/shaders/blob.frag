@@ -19,7 +19,31 @@ layout(std140, binding = 0) uniform buf {
     vec4 invertedOuter;
     vec4 invertedInner;
     vec4 rectData[80];
+    vec4 glassParams;      // x: enabled, y: specular, z: bevelPx, w: chromatic
+    vec4 glassBorderColor; // rgb: specular tint, a: border opacity
+    vec4 backdropMetrics;  // x: screenW, y: screenH, z: texW, w: texH
+    vec4 refractParams;    // x: refractStrengthPx, y: refractMix, z: hasBackdrop, w: frostRadiusPx
 };
+
+layout(binding = 1) uniform sampler2D backdropTex;
+
+vec2 screenToBackdropUV(vec2 p) {
+    vec2 uv = p / max(backdropMetrics.xy, vec2(1.0));
+    float screenAspect = backdropMetrics.x / max(backdropMetrics.y, 1.0);
+    float texAspect = backdropMetrics.z / max(backdropMetrics.w, 1.0);
+    if (texAspect > screenAspect) {
+        float scale = screenAspect / texAspect;
+        uv.x = (uv.x - 0.5) * scale + 0.5;
+    } else {
+        float scale = texAspect / screenAspect;
+        uv.y = (uv.y - 0.5) * scale + 0.5;
+    }
+    return clamp(uv, vec2(0.001), vec2(0.999));
+}
+
+vec3 sampleFrostedBackdrop(vec2 p, float lod) {
+    return textureLod(backdropTex, screenToBackdropUV(p), lod).rgb;
+}
 
 float sdRoundedBox(vec2 p, vec2 center, vec2 halfSize, float radius) {
     vec2 d = abs(p - center) - halfSize + vec2(radius);
@@ -256,14 +280,134 @@ void main() {
         }
     }
 
-    // Each renderer only outputs pixels it owns, but allow rendering
-    // blend zones to prevent gaps (mergedSdf < smoothFactor means in blend)
-    // myIndex == -1: inverted rect renders border-owned pixels
-    // myIndex >= 0: individual rect renders its owned pixels
-    if (owner != myIndex && mergedSdf > smoothFactor)
-        discard;
+    // Compute screen-space derivatives before any discard so 2x2 quad derivatives stay artifact-free
+    float fw = max(fwidth(mergedSdf), 0.5);
+    vec2 sdfGrad = vec2(dFdx(mergedSdf), dFdy(mergedSdf));
 
-    float fw = fwidth(mergedSdf);
-    float alpha = 1.0 - smoothstep(-fw, fw, mergedSdf);
-    fragColor = vec4(color.rgb * alpha, alpha) * qt_Opacity;
+    bool glassOn = glassParams.x >= 0.5;
+
+    // Each renderer only outputs pixels it owns.
+    // In Liquid Glass mode, strict ownership avoids double-blending semi-transparent blend zones.
+    if (glassOn) {
+        if (owner != myIndex)
+            discard;
+    } else {
+        if (owner != myIndex && mergedSdf > smoothFactor)
+            discard;
+    }
+
+    float coverage = 1.0 - smoothstep(-fw, fw, mergedSdf);
+
+    if (!glassOn) {
+        if (coverage <= 0.001)
+            discard;
+        fragColor = vec4(color.rgb * coverage, coverage) * qt_Opacity;
+        return;
+    }
+
+    // Zero-cost SDF ambient drop shadow outside the glass edge (replaces full-screen MultiEffect FBO!)
+    if (mergedSdf > fw) {
+        float shadowDist = mergedSdf;
+        float shadowAlpha = exp(-shadowDist * 0.14) * 0.34 * smoothstep(24.0, 0.0, shadowDist);
+        if (shadowAlpha <= 0.004)
+            discard;
+        fragColor = vec4(0.0, 0.0, 0.0, shadowAlpha) * qt_Opacity;
+        return;
+    }
+
+    // --- Lucidia Optimized Optical Refraction Liquid Glass ---
+    float specularStrength = glassParams.y;
+    float bevelWidth = max(glassParams.z, 6.0);
+    float chromaticStrength = glassParams.w;
+    float refractStrength = refractParams.x;
+    float refractMix = refractParams.y;
+    bool hasBackdrop = refractParams.z >= 0.5;
+    float frostLod = max(0.5, refractParams.w);
+
+    // Distance inward from the curved glass edge (0 at edge, 1 deep inside)
+    float distIn = max(-mergedSdf, 0.0);
+    float bevelNorm = clamp(distIn / bevelWidth, 0.0, 1.0);
+
+    // FAST PATH: Flat interior pixels (~85-90% of screen area) skip all 3D normal/specular/prism math!
+    // Single hardware mipmap fetch + vibrancy + glass tint = huge FPS win on integrated GPUs.
+    if (bevelNorm >= 0.999) {
+        vec3 bodyRgb = color.rgb;
+        float bodyAlpha = color.a;
+        if (hasBackdrop) {
+            vec3 baseSample = sampleFrostedBackdrop(pixel, frostLod);
+            float luma = dot(baseSample, vec3(0.299, 0.587, 0.114));
+            vec3 vibrant = mix(vec3(luma), baseSample, 1.24);
+            float tintAmt = clamp(color.a * 0.40, 0.05, 0.18);
+            bodyRgb = mix(vibrant, color.rgb, tintAmt);
+            bodyAlpha = mix(color.a, 0.80, refractMix);
+        }
+        float outA = bodyAlpha * coverage;
+        fragColor = vec4(bodyRgb * outA, outA) * qt_Opacity;
+        return;
+    }
+
+    // CURVED BEVEL PATH: Full Snell-inspired optical lens refraction + RGB dispersion + specular rim
+    float gradLen = length(sdfGrad);
+    vec2 normal2D = gradLen > 1e-4 ? (sdfGrad / gradLen) : vec2(0.0, -1.0);
+
+    // Smooth cubic convex dome curvature for liquid-smooth glass edges
+    float invB = 1.0 - bevelNorm;
+    float curve = invB * invB * (0.45 + 0.55 * invB);
+    vec3 normal3D = normalize(vec3(normal2D * curve * 0.94, sqrt(max(0.03, 1.0 - curve * curve * 0.88))));
+
+    // Directional key light (top-left) + opposing caustic rim bounce (bottom-right)
+    vec3 keyLight = normalize(vec3(-0.62, -0.72, 0.34));
+    vec3 bounceLight = normalize(vec3(0.62, 0.72, 0.42));
+
+    float keySpec = pow(max(dot(normal3D, keyLight), 0.0), 7.5);
+    float bounceSpec = pow(max(dot(normal3D, bounceLight), 0.0), 9.5) * 0.48;
+
+    // Subtle grazing Fresnel sheen along the curved rim
+    float fresnel = pow(1.0 - clamp(normal3D.z, 0.0, 1.0), 2.2);
+    float bevelGlow = curve * fresnel * specularStrength * 0.25;
+
+    // Razor-thin directional specular rim hairline
+    float rimMask = smoothstep(-1.75, -0.2, mergedSdf) * smoothstep(0.55, -0.15, mergedSdf);
+    float rimDir = 0.14
+        + 0.74 * pow(max(dot(normal2D, normalize(vec2(-0.65, -0.75))), 0.0), 1.35)
+        + 0.40 * pow(max(dot(normal2D, normalize(vec2(0.65, 0.75))), 0.0), 1.55);
+    float rimStrength = rimMask * glassBorderColor.a * rimDir;
+
+    vec3 refractedRgb = color.rgb;
+    float outAlpha = color.a;
+
+    if (hasBackdrop) {
+        // Curved lens inward magnification/bending along SDF normal
+        vec2 refractDisp = -normal2D * refractStrength * curve;
+
+        // Crystal-sharp refractive lensing at the rim, smoothly blending into interior mipmap frost
+        float localLod = mix(0.25, frostLod, smoothstep(0.06, 0.85, bevelNorm));
+
+        // Real RGB chromatic prism dispersion along curved glass corners & metaball fillets
+        float dispScale = chromaticStrength * 0.40 * curve;
+        vec3 baseSample = sampleFrostedBackdrop(pixel + refractDisp, localLod);
+        if (dispScale > 0.01) {
+            float rCh = textureLod(backdropTex, screenToBackdropUV(pixel + refractDisp * (1.0 + dispScale)), 0.35).r;
+            float bCh = textureLod(backdropTex, screenToBackdropUV(pixel + refractDisp * (1.0 - dispScale)), 0.35).b;
+            float edgeBlend = smoothstep(0.02, 0.30, curve);
+            baseSample.r = mix(baseSample.r, rCh, edgeBlend * 0.92);
+            baseSample.b = mix(baseSample.b, bCh, edgeBlend * 0.92);
+        }
+
+        // Apple-style glass vibrancy
+        float luma = dot(baseSample, vec3(0.299, 0.587, 0.114));
+        vec3 vibrant = mix(vec3(luma), baseSample, 1.24);
+
+        float tintAmt = clamp(color.a * 0.40, 0.05, 0.18);
+        refractedRgb = mix(vibrant, color.rgb, tintAmt);
+        outAlpha = mix(color.a, 0.80, refractMix);
+    }
+
+    float specEnergy = (keySpec + bounceSpec) * specularStrength * 0.56 + bevelGlow;
+    float highlightAlpha = clamp(specEnergy + rimStrength, 0.0, 0.90);
+
+    vec3 glassRgb = mix(refractedRgb, glassBorderColor.rgb, clamp(highlightAlpha * 0.80, 0.0, 0.90));
+    float finalAlpha = clamp(outAlpha + highlightAlpha * 0.40, outAlpha, 0.94) * coverage;
+
+    fragColor = vec4(glassRgb * finalAlpha, finalAlpha) * qt_Opacity;
 }

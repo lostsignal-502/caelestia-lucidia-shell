@@ -36,7 +36,8 @@ bool BlobMaterialShader::updateUniformData(RenderState& state, QSGMaterial* newM
     Q_UNUSED(oldMaterial);
     auto* mat = static_cast<BlobMaterial*>(newMaterial);
     QByteArray* buf = state.uniformData();
-    Q_ASSERT(buf->size() >= 1440);
+    if (!buf || buf->size() < 1440)
+        return false;
 
     if (state.isMatrixDirty()) {
         const QMatrix4x4 m = state.combinedMatrix();
@@ -103,7 +104,64 @@ bool BlobMaterialShader::updateUniformData(RenderState& state, QSGMaterial* newM
         memcpy(buf->data() + base + 64, r.radius, 16);
     }
 
+    // Liquid Glass params (offset 1440, 16 bytes)
+    if (buf->size() >= 1456) {
+        const float glassParams[4] = {
+            mat->m_glassEnabled,
+            mat->m_glassSpecular,
+            mat->m_glassBevel,
+            mat->m_glassChromatic,
+        };
+        memcpy(buf->data() + 1440, glassParams, 16);
+    }
+
+    // Liquid Glass border/specular color (offset 1456, 16 bytes)
+    if (buf->size() >= 1472) {
+        const float glassBorder[4] = {
+            mat->m_glassBorderColor.redF(),
+            mat->m_glassBorderColor.greenF(),
+            mat->m_glassBorderColor.blueF(),
+            mat->m_glassBorderColor.alphaF(),
+        };
+        memcpy(buf->data() + 1456, glassBorder, 16);
+    }
+
+    // Backdrop metrics (offset 1472, 16 bytes)
+    if (buf->size() >= 1488) {
+        const float backdropMetrics[4] = {
+            mat->m_screenW,
+            mat->m_screenH,
+            mat->m_texW,
+            mat->m_texH,
+        };
+        memcpy(buf->data() + 1472, backdropMetrics, 16);
+    }
+
+    // Refraction params (offset 1488, 16 bytes)
+    if (buf->size() >= 1504) {
+        const float refractParams[4] = {
+            mat->m_refractStrength,
+            mat->m_refractMix,
+            mat->m_hasBackdrop,
+            3.0f, // interior mipmap frost LOD
+        };
+        memcpy(buf->data() + 1488, refractParams, 16);
+    }
+
     return true;
+}
+
+void BlobMaterialShader::updateSampledImage(RenderState& state, int binding, QSGTexture** texture,
+    QSGMaterial* newMaterial, QSGMaterial* oldMaterial) {
+    Q_UNUSED(oldMaterial);
+    if (binding == 1) {
+        auto* mat = static_cast<BlobMaterial*>(newMaterial);
+        if (QSGTexture* tex = mat->m_backdropTexture.data()) {
+            if (state.rhi() && state.resourceUpdateBatch())
+                tex->commitTextureOperations(state.rhi(), state.resourceUpdateBatch());
+            *texture = tex;
+        }
+    }
 }
 
 } // namespace caelestia::shell::blobs

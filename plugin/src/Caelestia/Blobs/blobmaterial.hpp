@@ -1,8 +1,10 @@
 #pragma once
 
 #include <qcolor.h>
+#include <qpointer.h>
 #include <qsgmaterial.h>
 #include <qsgmaterialshader.h>
+#include <qsgtexture.h>
 
 namespace caelestia::shell::blobs {
 
@@ -43,12 +45,27 @@ public:
     float m_invertedOuter[4] = {};
     float m_invertedInner[4] = {};
     BlobRectData m_rects[k_maxRects] = {};
+    float m_glassEnabled = 1.0f;
+    float m_glassSpecular = 0.95f;
+    float m_glassBevel = 26.0f;
+    float m_glassChromatic = 0.55f;
+    QColor m_glassBorderColor{ 255, 255, 255, 140 };
+    QPointer<QSGTexture> m_backdropTexture;
+    float m_screenW = 1920.0f;
+    float m_screenH = 1080.0f;
+    float m_texW = 2.0f;
+    float m_texH = 2.0f;
+    float m_refractStrength = 34.0f;
+    float m_refractMix = 0.92f;
+    float m_hasBackdrop = 0.0f;
 };
 
 class BlobMaterialShader : public QSGMaterialShader {
 public:
     BlobMaterialShader();
     bool updateUniformData(RenderState& state, QSGMaterial* newMaterial, QSGMaterial* oldMaterial) override;
+    void updateSampledImage(RenderState& state, int binding, QSGTexture** texture, QSGMaterial* newMaterial,
+        QSGMaterial* oldMaterial) override;
 };
 
 } // namespace caelestia::shell::blobs

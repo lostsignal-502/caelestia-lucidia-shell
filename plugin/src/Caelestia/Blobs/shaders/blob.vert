@@ -21,6 +21,10 @@ layout(std140, binding = 0) uniform buf {
     vec4 invertedOuter;
     vec4 invertedInner;
     vec4 rectData[80];
+    vec4 glassParams;
+    vec4 glassBorderColor;
+    vec4 backdropMetrics;
+    vec4 refractParams;
 };
 
 void main() {

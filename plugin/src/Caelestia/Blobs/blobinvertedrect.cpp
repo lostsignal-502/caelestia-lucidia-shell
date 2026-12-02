@@ -135,6 +135,23 @@ QSGNode* BlobInvertedRect::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData
     for (int i = 0; i < count; ++i)
         material->m_rects[i] = m_cachedRects[i];
 
+    material->m_glassEnabled = m_group->glassEnabled() ? 1.0f : 0.0f;
+    material->m_glassSpecular = static_cast<float>(m_group->glassSpecular());
+    material->m_glassBevel = static_cast<float>(m_group->glassBevel());
+    material->m_glassChromatic = static_cast<float>(m_group->glassChromatic());
+    material->m_glassBorderColor = m_group->glassBorderColor();
+
+    QSize texSize(2, 2);
+    material->m_backdropTexture = m_group->backdropTexture(window(), texSize);
+    const QSizeF screenSz = m_group->screenSize();
+    material->m_screenW = static_cast<float>(screenSz.width());
+    material->m_screenH = static_cast<float>(screenSz.height());
+    material->m_texW = static_cast<float>(texSize.width());
+    material->m_texH = static_cast<float>(texSize.height());
+    material->m_refractStrength = static_cast<float>(m_group->refractionStrength());
+    material->m_refractMix = static_cast<float>(m_group->refractionMix());
+    material->m_hasBackdrop = (material->m_backdropTexture && texSize.width() > 2 && texSize.height() > 2) ? 1.0f : 0.0f;
+
     node->markDirty(QSGNode::DirtyMaterial);
 
     return node;
