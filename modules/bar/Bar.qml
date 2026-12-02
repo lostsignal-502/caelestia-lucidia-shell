@@ -378,9 +378,13 @@ Item {
 
                 StateLayer {
                     radius: 15
-                    onClicked: {
-                        if (Audio.sink?.audio)
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: e => {
+                        if (e.button === Qt.RightButton) {
+                            Audio.cycleNextAudioOutput();
+                        } else if (Audio.sink?.audio) {
                             Audio.sink.audio.muted = !Audio.sink.audio.muted;
+                        }
                     }
                 }
 
@@ -434,6 +438,29 @@ Item {
             }
 
             BarDivider {}
+
+            // Liquid Glass Scratchpad Trigger
+            GlassRect {
+                implicitWidth: 30
+                implicitHeight: 30
+                radius: 15
+                glassLevel: LucidiaState.scratchpadOpen ? 2 : 0
+                glassHighlight: LucidiaState.scratchpadOpen
+                color: LucidiaState.scratchpadOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
+                border.width: LucidiaState.scratchpadOpen ? 1 : 0
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: "edit_note"
+                    color: LucidiaState.scratchpadOpen ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                    fontStyle: Tokens.font.icon.small
+                }
+
+                StateLayer {
+                    radius: parent.radius
+                    onClicked: LucidiaState.toggleScratchpad()
+                }
+            }
 
             // Liquid Glass Clipboard Manager Trigger
             GlassRect {

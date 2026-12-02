@@ -177,6 +177,45 @@ ColumnLayout {
         }
     }
 
+    // === Power Tools Row (Color Picker, Wallpaper Shuffle, Translucent Glass Windows, Stopwatch) ===
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.small
+
+        UtilPill {
+            Layout.fillWidth: true
+            icon: "colorize"
+            label: Tr.tr("Pick Color")
+            active: false
+            onClicked: LucidiaState.pickColor()
+        }
+
+        UtilPill {
+            Layout.fillWidth: true
+            icon: "wallpaper"
+            label: Tr.tr("Next Wall")
+            active: false
+            onClicked: Wallpapers.setRandom()
+        }
+
+        UtilPill {
+            Layout.fillWidth: true
+            icon: "layers"
+            label: Tr.tr("Glass Apps")
+            active: LucidiaState.glassWindowsEnabled
+            onClicked: LucidiaState.toggleGlassWindows()
+        }
+
+        UtilPill {
+            Layout.fillWidth: true
+            icon: "pace"
+            label: LucidiaState.stopwatchMode && LucidiaState.focusVisible ? LucidiaState.formatTimer(LucidiaState.focusRemainingSeconds) : Tr.tr("Stopwatch")
+            active: LucidiaState.stopwatchMode && LucidiaState.focusVisible
+            accentColor: "#30D158"
+            onClicked: LucidiaState.stopwatchMode && LucidiaState.focusVisible ? LucidiaState.stopFocus() : LucidiaState.startStopwatch()
+        }
+    }
+
     component UtilPill: GlassRect {
         id: upill
 
