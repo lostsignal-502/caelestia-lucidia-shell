@@ -118,6 +118,8 @@ StyledWindow {
             const conf = root.contentItem.Config;
             if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled) || (s.sidebar && conf.sidebar.enabled) || (s.dashboard && conf.dashboard.enabled))
                 return true;
+            if (LucidiaState.glassStudioOpen || LucidiaState.workspaceExposeOpen || LucidiaState.clipboardOpen)
+                return true;
             if (panels.popouts.currentName.startsWith("traymenu") && (panels.popouts.current as StackView)?.depth > 1)
                 return true;
             return false;
@@ -128,6 +130,7 @@ StyledWindow {
             root.screenState.session = false;
             root.screenState.sidebar = false;
             root.screenState.dashboard = false;
+            LucidiaState.closeAllPopovers();
             panels.popouts.hasCurrent = false;
             bar.closeTray();
         }
@@ -172,6 +175,15 @@ StyledWindow {
             screenSize: Qt.size(root.width, root.height)
             refractionStrength: 42
             refractionMix: hasOpenWindows ? 0.55 : 0.96
+            pointerPos: Qt.point(interactions.mouseX, interactions.mouseY)
+            pointerActive: interactions.containsMouse ? 1.0 : 0.0
+            audioBeat: LucidiaState.audioBeatLevel
+
+            Behavior on pointerActive {
+                Anim {
+                    type: Anim.FastEffects
+                }
+            }
         }
 
         // Floating Top Liquid Glass Island Bar background (replaces Caelestia's 4-sided screen frame!)
@@ -259,6 +271,30 @@ StyledWindow {
             x: panels.x + panels.popoutsWrapper.x + panels.popouts.x
             y: panels.y + panels.popoutsWrapper.y
             implicitWidth: panels.popouts.hasCurrent ? panels.popouts.width : 0
+            radius: Tokens.rounding.extraLarge
+        }
+
+        PanelBg {
+            id: glassStudioBg
+
+            panel: panels.glassStudio
+            deformAmount: 0.06
+            radius: Tokens.rounding.extraLarge
+        }
+
+        PanelBg {
+            id: exposeBg
+
+            panel: panels.workspaceExpose
+            deformAmount: 0.06
+            radius: Tokens.rounding.extraLarge
+        }
+
+        PanelBg {
+            id: clipboardBg
+
+            panel: panels.clipboardSheet
+            deformAmount: 0.06
             radius: Tokens.rounding.extraLarge
         }
     }

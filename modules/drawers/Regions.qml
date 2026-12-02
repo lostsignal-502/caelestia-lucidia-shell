@@ -60,6 +60,21 @@ Region {
         active: root.panels.popouts.hasCurrent
     }
 
+    R {
+        panel: root.panels.glassStudio
+        active: root.panels.glassStudio.visible
+    }
+
+    R {
+        panel: root.panels.workspaceExpose
+        active: root.panels.workspaceExpose.visible
+    }
+
+    R {
+        panel: root.panels.clipboardSheet
+        active: root.panels.clipboardSheet.visible
+    }
+
     component R: Region {
         required property Item panel
         property bool active: true

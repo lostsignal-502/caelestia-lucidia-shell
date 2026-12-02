@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import qs.components
+import qs.services
 import qs.modules.bar as Bar
 import qs.modules.dashboard as Dashboard
 import qs.modules.launcher as Launcher
@@ -33,6 +34,9 @@ Item {
     readonly property alias utilities: utilities
     readonly property alias toasts: toasts
     readonly property alias sidebar: sidebar
+    readonly property alias glassStudio: glassStudio
+    readonly property alias workspaceExpose: workspaceExpose
+    readonly property alias clipboardSheet: clipboardSheet
 
     anchors.fill: parent
     anchors.topMargin: bar.visible ? (bar.topMargin + bar.barHeight + 10) : 12
@@ -157,5 +161,38 @@ Item {
         anchors.bottom: utilities.top
         anchors.right: parent.right
         anchors.topMargin: -notifications.anchors.topMargin
+    }
+
+    // Floating Live Glass Studio Tuner (top-right below Top Bar)
+    Loader {
+        id: glassStudio
+
+        active: LucidiaState.glassStudioOpen
+        visible: active
+        anchors.top: parent.top
+        anchors.right: parent.right
+        sourceComponent: GlassStudio {}
+    }
+
+    // Floating Mission Control / Workspace Exposé Strip (top-center below Top Bar)
+    Loader {
+        id: workspaceExpose
+
+        active: LucidiaState.workspaceExposeOpen
+        visible: active
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        sourceComponent: WorkspaceExpose {}
+    }
+
+    // Floating Liquid Glass Clipboard Manager (top-right below Top Bar)
+    Loader {
+        id: clipboardSheet
+
+        active: LucidiaState.clipboardOpen
+        visible: active
+        anchors.top: parent.top
+        anchors.right: parent.right
+        sourceComponent: ClipboardSheet {}
     }
 }

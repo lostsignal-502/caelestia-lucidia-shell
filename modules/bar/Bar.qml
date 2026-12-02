@@ -259,9 +259,33 @@ Item {
                 }
             }
 
-            // Unified Polished Liquid Glass Dynamic Island (Recording / Live Media + Hover Controls / Clock)
+            // Unified Polished Liquid Glass Dynamic Island (Recording / HUD / Focus Timer / Media / Clock)
             DynamicIsland {
                 screenState: root.screenState
+            }
+
+            // Mission Control / Workspace Exposé Trigger
+            GlassRect {
+                implicitWidth: 30
+                implicitHeight: 30
+                radius: 15
+                glassLevel: LucidiaState.workspaceExposeOpen ? 2 : 0
+                glassHighlight: LucidiaState.workspaceExposeOpen
+                color: LucidiaState.workspaceExposeOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
+                border.width: LucidiaState.workspaceExposeOpen ? 1 : 0
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: "grid_view"
+                    color: LucidiaState.workspaceExposeOpen ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                    fontStyle: Tokens.font.icon.small
+                    fill: LucidiaState.workspaceExposeOpen ? 1 : 0
+                }
+
+                StateLayer {
+                    radius: parent.radius
+                    onClicked: LucidiaState.toggleWorkspaceExpose()
+                }
             }
         }
 
@@ -408,6 +432,53 @@ Item {
             }
 
             BarDivider {}
+
+            // Liquid Glass Clipboard Manager Trigger
+            GlassRect {
+                implicitWidth: 30
+                implicitHeight: 30
+                radius: 15
+                glassLevel: LucidiaState.clipboardOpen ? 2 : 0
+                glassHighlight: LucidiaState.clipboardOpen
+                color: LucidiaState.clipboardOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
+                border.width: LucidiaState.clipboardOpen ? 1 : 0
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: "content_paste"
+                    color: LucidiaState.clipboardOpen ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                    fontStyle: Tokens.font.icon.small
+                }
+
+                StateLayer {
+                    radius: parent.radius
+                    onClicked: LucidiaState.toggleClipboard()
+                }
+            }
+
+            // Live Glass Studio Tuner Trigger
+            GlassRect {
+                implicitWidth: 30
+                implicitHeight: 30
+                radius: 15
+                glassLevel: LucidiaState.glassStudioOpen ? 2 : 0
+                glassHighlight: LucidiaState.glassStudioOpen
+                color: LucidiaState.glassStudioOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
+                border.width: LucidiaState.glassStudioOpen ? 1 : 0
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: "auto_awesome"
+                    color: LucidiaState.glassStudioOpen ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                    fontStyle: Tokens.font.icon.small
+                    fill: LucidiaState.glassStudioOpen ? 1 : 0
+                }
+
+                StateLayer {
+                    radius: parent.radius
+                    onClicked: LucidiaState.toggleGlassStudio()
+                }
+            }
 
             // Notification Sidebar Trigger
             GlassRect {
