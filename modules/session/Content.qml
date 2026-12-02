@@ -96,10 +96,12 @@ Column {
 
         implicitWidth: Tokens.sizes.session.button
         implicitHeight: Tokens.sizes.session.button
+        isRound: true
+        radiusMorph: false
 
-        inactiveColour: activeFocus ? Colours.palette.m3secondaryContainer : Colours.tPalette.m3surfaceContainer
-        inactiveOnColour: activeFocus ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
-        radius: pressed ? Tokens.rounding.medium : activeFocus ? Tokens.rounding.extraLarge : Tokens.rounding.largeIncreased
+        inactiveColour: activeFocus ? Qt.alpha(Colours.palette.m3primary, 0.35) : Colours.glass.surfaceElevated
+        inactiveOnColour: Colours.palette.m3onSurface
+        radius: Tokens.rounding.full
         font: Tokens.font.icon.builders.large.scale(1.3).build()
         onClicked: exec()
 

@@ -68,17 +68,19 @@ StyledListView {
     highlightRangeMode: ListView.ApplyRange
 
     highlightFollowsCurrentItem: false
-    highlight: StyledRect {
-        radius: Tokens.rounding.large
-        color: Colours.palette.m3onSurface
-        opacity: 0.08
+    highlight: GlassRect {
+        radius: Tokens.rounding.extraLarge
+        glassLevel: 2
+        color: Colours.glass.enabled ? Colours.glass.surfaceElevated : Qt.alpha(Colours.palette.m3onSurface, 0.08)
 
         y: root.currentItem?.y ?? 0
         implicitWidth: root.width
         implicitHeight: root.currentItem?.implicitHeight ?? 0
 
         Behavior on y {
-            Anim {}
+            Anim {
+                type: Anim.FastSpatial
+            }
         }
     }
 

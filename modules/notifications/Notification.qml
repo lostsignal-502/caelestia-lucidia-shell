@@ -12,7 +12,7 @@ import qs.components.effects
 import qs.services
 import qs.utils
 
-StyledRect {
+GlassRect {
     id: root
 
     required property NotifData modelData
@@ -22,7 +22,15 @@ StyledRect {
     readonly property int nonAnimHeight: summary.implicitHeight + (root.expanded ? Tokens.spacing.extraSmall * 2 + appName.height + body.height + actions.height + actions.anchors.topMargin : bodyPreview.height) + inner.anchors.margins * 2
     property bool expanded: Config.notifs.openExpanded
 
-    color: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3secondaryContainer : Colours.tPalette.m3surfaceContainer
+    glassLevel: root.modelData.urgency === NotificationUrgency.Critical ? 2 : 1
+    color: {
+        if (root.modelData.urgency === NotificationUrgency.Critical)
+            return Colours.glass.enabled ? Qt.alpha(Colours.palette.m3secondaryContainer, 0.72) : Colours.palette.m3secondaryContainer;
+        return Colours.glass.enabled ? Colours.glass.surfaceElevated : Colours.tPalette.m3surfaceContainer;
+    }
+    border.color: Colours.glass.enabled && root.modelData.urgency === NotificationUrgency.Critical
+        ? Qt.alpha(Colours.palette.m3primary, 0.65)
+        : Colours.glass.border
     radius: Tokens.rounding.large
 
     implicitHeight: inner.implicitHeight

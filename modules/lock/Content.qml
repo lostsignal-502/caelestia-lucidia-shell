@@ -44,13 +44,12 @@ RowLayout {
             Layout.fillWidth: true
         }
 
-        StyledRect {
+        GlassRect {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            bottomRightRadius: Tokens.rounding.extraLarge
-            radius: Tokens.rounding.medium
-            color: Colours.tPalette.m3surfaceContainer
+            radius: Tokens.rounding.extraLarge
+            glassLevel: 1
 
             NotifDock {
                 lock: root.lock

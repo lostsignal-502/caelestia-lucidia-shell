@@ -20,31 +20,9 @@ Item {
     readonly property int rounding: Tokens.rounding.extraLarge
 
     implicitWidth: listWrapper.width + padding * 2
-    implicitHeight: search.height + listWrapper.height + padding + search.anchors.bottomMargin
+    implicitHeight: search.height + listWrapper.height + padding * 2 + Tokens.spacing.medium
 
-    Item {
-        id: listWrapper
-
-        implicitWidth: list.width
-        implicitHeight: list.height + root.padding
-
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: search.top
-        anchors.bottomMargin: root.padding
-
-        ContentList {
-            id: list
-
-            content: root
-            screenState: root.screenState
-            panels: root.panels
-            maxHeight: root.maxHeight - search.implicitHeight - root.padding * 3
-            search: search
-            padding: root.padding
-            rounding: root.rounding
-        }
-    }
-
+    // Spotlight-style Search Bar at the TOP
     SearchBar {
         id: search
 
@@ -52,14 +30,13 @@ Item {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        anchors.top: parent.top
         anchors.margins: root.padding
-        anchors.bottomMargin: CUtils.clamp(root.padding - Config.border.thickness, 0, root.padding)
 
         topPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
         bottomPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
 
-        placeholderText: Tr.tr("Type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
+        placeholderText: Tr.tr("Search apps or type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
 
         onAccepted: {
             const currentItem = list.currentList?.currentItem;
@@ -121,6 +98,29 @@ Item {
             }
 
             target: root.screenState
+        }
+    }
+
+    Item {
+        id: listWrapper
+
+        implicitWidth: list.width
+        implicitHeight: list.height
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: search.bottom
+        anchors.topMargin: Tokens.spacing.medium
+
+        ContentList {
+            id: list
+
+            content: root
+            screenState: root.screenState
+            panels: root.panels
+            maxHeight: root.maxHeight - search.implicitHeight - root.padding * 3
+            search: search
+            padding: root.padding
+            rounding: root.rounding
         }
     }
 }

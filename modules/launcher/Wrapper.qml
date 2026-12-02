@@ -14,13 +14,7 @@ Item {
     required property var panels
 
     readonly property bool shouldBeActive: screenState.launcher && Config.launcher.enabled
-
-    readonly property real maxHeight: {
-        let max = screen.height - Config.border.thickness * 2 + Tokens.padding.extraLarge;
-        if (screenState.dashboard)
-            max -= panels.dashboard.nonAnimHeight;
-        return max;
-    }
+    readonly property real maxHeight: Math.min(screen.height * 0.68, 560)
 
     property real offsetScale: shouldBeActive ? 0 : 1
 
@@ -28,19 +22,21 @@ Item {
         if (shouldBeActive)
             implicitHeight = Qt.binding(() => content.implicitHeight);
         else
-            implicitHeight = implicitHeight; // Break binding during close anim
+            implicitHeight = implicitHeight;
     }
 
     visible: offsetScale < 1
-    anchors.bottomMargin: (-implicitHeight - 5) * offsetScale
     implicitHeight: content.implicitHeight
-    implicitWidth: content.implicitWidth || 630 // Hard coded fallback for first open
+    implicitWidth: content.implicitWidth || 640
     opacity: 1 - offsetScale
+    scale: 0.94 + 0.06 * (1 - offsetScale)
 
-    Component.onCompleted: Qt.callLater(() => Apps) // Load apps on init
+    Component.onCompleted: Qt.callLater(() => Apps)
 
     Behavior on offsetScale {
-        Anim {}
+        Anim {
+            type: Anim.FastSpatial
+        }
     }
 
     Loader {
