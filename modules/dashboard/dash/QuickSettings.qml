@@ -157,28 +157,23 @@ ColumnLayout {
             onClicked: Recorder.running ? Recorder.stop() : Recorder.start()
         }
 
-        // DescartesOS / Atelier Live Liquid Glass Clarity Switcher (Clear / Frosted / Deep)
+        // Pomodoro Focus Timer (launches Live Activity in Dynamic Island!)
         UtilPill {
             Layout.fillWidth: true
-            icon: "blur_on"
-            label: {
-                const t = GlobalConfig.appearance.glass.tintOpacity;
-                if (t <= 0.14)
-                    return Tr.tr("Glass: Clear");
-                if (t <= 0.25)
-                    return Tr.tr("Glass: Frosted");
-                return Tr.tr("Glass: Deep");
-            }
-            active: GlobalConfig.appearance.glass.enabled
-            onClicked: {
-                const t = GlobalConfig.appearance.glass.tintOpacity;
-                if (t <= 0.14)
-                    GlobalConfig.appearance.glass.tintOpacity = 0.22;
-                else if (t <= 0.25)
-                    GlobalConfig.appearance.glass.tintOpacity = 0.34;
-                else
-                    GlobalConfig.appearance.glass.tintOpacity = 0.11;
-            }
+            icon: "timer"
+            label: LucidiaState.focusVisible ? LucidiaState.formatTimer(LucidiaState.focusRemainingSeconds) : Tr.tr("Focus 25m")
+            active: LucidiaState.focusVisible
+            accentColor: "#FEBC2E"
+            onClicked: LucidiaState.focusVisible ? LucidiaState.stopFocus() : LucidiaState.startFocus(25)
+        }
+
+        // Open Live Glass Studio Tuner
+        UtilPill {
+            Layout.fillWidth: true
+            icon: "auto_awesome"
+            label: Tr.tr("Glass Studio")
+            active: LucidiaState.glassStudioOpen
+            onClicked: LucidiaState.toggleGlassStudio()
         }
     }
 

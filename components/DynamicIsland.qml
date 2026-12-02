@@ -17,15 +17,67 @@ GlassRect {
     required property ScreenState screenState
 
     readonly property bool isRecording: Recorder.running
+    readonly property bool showHud: hudVisible && !isRecording
+    readonly property bool showFocus: LucidiaState.focusVisible && !isRecording && !showHud
     readonly property bool hasMedia: !!Players.active && (Players.active.trackTitle?.length ?? 0) > 0
-    readonly property bool showMedia: hasMedia && !collapsed
+    readonly property bool showMedia: hasMedia && !collapsed && !isRecording && !showHud && !showFocus
     readonly property bool isPlaying: Players.active?.isPlaying ?? false
-    readonly property bool expanded: hoverArea.containsMouse && (showMedia || isRecording)
+    readonly property bool expanded: hoverArea.containsMouse && (showMedia || isRecording || showFocus)
     property bool collapsed: false
     readonly property string artUrl: hasMedia ? Players.getArtUrl(Players.active) : ""
     readonly property real progress: {
         const p = Players.active;
         return p?.length ? Math.max(0, Math.min(1, (p.position % p.length) / p.length)) : 0;
+    }
+
+    // Inline Volume / Brightness HUD state
+    property bool hudVisible: false
+    property bool hudReady: false
+    property string hudIcon: "volume_up"
+    property real hudValue: 0
+    property string hudLabel: ""
+
+    function triggerHud(icon: string, val: real, lbl: string): void {
+        if (!hudReady)
+            return;
+        hudIcon = icon;
+        hudValue = Math.max(0, Math.min(1, val));
+        hudLabel = lbl;
+        hudVisible = true;
+        hudTimer.restart();
+    }
+
+    Component.onCompleted: hudInitTimer.start()
+
+    Timer {
+        id: hudInitTimer
+        interval: 1200
+        onTriggered: root.hudReady = true
+    }
+
+    Timer {
+        id: hudTimer
+        interval: 1600
+        onTriggered: root.hudVisible = false
+    }
+
+    Connections {
+        target: Audio
+        function onVolumeChanged(): void {
+            root.triggerHud(Icons.getVolumeIcon(Audio.volume, Audio.muted), Audio.volume, `${Math.round(Audio.volume * 100)}%`);
+        }
+        function onMutedChanged(): void {
+            root.triggerHud(Icons.getVolumeIcon(Audio.volume, Audio.muted), Audio.muted ? 0 : Audio.volume, Audio.muted ? "Muted" : `${Math.round(Audio.volume * 100)}%`);
+        }
+    }
+
+    Connections {
+        target: Brightness.monitors.length > 0 ? Brightness.monitors[0] : null
+        function onBrightnessChanged(): void {
+            const mon = Brightness.monitors[0];
+            if (mon)
+                root.triggerHud("brightness_6", mon.brightness, `${Math.round(mon.brightness * 100)}%`);
+        }
     }
 
     function formatElapsed(sec: real): string {
@@ -39,6 +91,10 @@ GlassRect {
     implicitWidth: {
         if (isRecording)
             return recRow.implicitWidth + Tokens.padding.large * 1.4;
+        if (showHud)
+            return 220;
+        if (showFocus)
+            return focusRow.implicitWidth + Tokens.padding.large * 1.5;
         if (showMedia)
             return Math.min(expanded ? 370 : 230, mediaRow.implicitWidth + Tokens.padding.medium * 1.6);
         return clockRow.implicitWidth + Tokens.padding.large * 1.5;
@@ -136,6 +192,97 @@ GlassRect {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Recorder.stop()
+            }
+        }
+    }
+
+    // === STATE 1.5: Inline Live Volume / Brightness HUD ===
+    RowLayout {
+        visible: root.showHud
+        anchors.fill: parent
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        spacing: 8
+
+        MaterialIcon {
+            text: root.hudIcon
+            color: Colours.palette.m3primary
+            fontStyle: Tokens.font.icon.small
+            fill: 1
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 5
+            radius: 2.5
+            color: Qt.alpha("#ffffff", Colours.light ? 0.20 : 0.14)
+            clip: true
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: parent.width * root.hudValue
+                radius: 2.5
+                color: Colours.palette.m3primary
+
+                Behavior on width {
+                    Anim {
+                        type: Anim.FastSpatial
+                    }
+                }
+            }
+        }
+
+        StyledText {
+            text: root.hudLabel
+            color: Colours.palette.m3onSurface
+            font: Tokens.font.mono.small
+        }
+    }
+
+    // === STATE 1.75: Built-in Pomodoro Focus Timer Live Activity ===
+    Row {
+        id: focusRow
+
+        visible: root.showFocus
+        anchors.centerIn: parent
+        spacing: Tokens.spacing.small
+
+        MaterialIcon {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "timer"
+            color: "#FEBC2E"
+            fontStyle: Tokens.font.icon.small
+            fill: 1
+        }
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            text: LucidiaState.formatTimer(LucidiaState.focusRemainingSeconds)
+            color: Colours.palette.m3onSurface
+            font: Tokens.font.mono.small
+        }
+
+        Row {
+            visible: root.expanded
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+
+            TransportBtn {
+                icon: LucidiaState.focusRunning ? "pause" : "play_arrow"
+                accent: true
+                onClicked: LucidiaState.toggleFocusPause()
+            }
+
+            TransportBtn {
+                icon: "add"
+                onClicked: LucidiaState.addFocusMinutes(5)
+            }
+
+            TransportBtn {
+                icon: "close"
+                onClicked: LucidiaState.stopFocus()
             }
         }
     }
@@ -269,7 +416,7 @@ GlassRect {
     Row {
         id: clockRow
 
-        visible: !root.isRecording && !root.showMedia
+        visible: !root.isRecording && !root.showHud && !root.showFocus && !root.showMedia
         anchors.centerIn: parent
         spacing: Tokens.spacing.small
 
