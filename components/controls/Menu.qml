@@ -103,10 +103,11 @@ MouseArea {
             onWheel: e => e.accepted = true
         }
 
-        StyledRect {
+        GlassRect {
             anchors.fill: parent
             radius: parent.radius
-            color: Colours.palette.m3surfaceContainerLow
+            glassLevel: 2
+            color: Colours.glass.enabled ? Colours.glass.surfaceElevated : Colours.palette.m3surfaceContainerLow
 
             ColumnLayout {
                 id: column
@@ -137,7 +138,11 @@ MouseArea {
                         bottomLeftRadius: index === repeater?.count - 1 ? Tokens.rounding.medium : radius
                         bottomRightRadius: index === repeater?.count - 1 ? Tokens.rounding.medium : radius
 
-                        color: Qt.alpha(Colours.palette.m3tertiaryContainer, active ? 1 : 0)
+                        color: Colours.glass.enabled
+                            ? Qt.alpha(Colours.palette.m3primary, active ? 0.28 : 0)
+                            : Qt.alpha(Colours.palette.m3tertiaryContainer, active ? 1 : 0)
+                        border.width: Colours.glass.enabled && active ? 1 : 0
+                        border.color: Colours.glass.borderStrong
 
                         Behavior on radius {
                             Anim {}

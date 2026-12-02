@@ -19,8 +19,8 @@ Slider {
     property bool interactionOnMove: true
     readonly property bool dragging: mouse.pressed
 
-    property color fgColour: enabled ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3onSurface, 0.38)
-    property color bgColour: enabled ? Colours.palette.m3secondaryContainer : Qt.alpha(Colours.palette.m3onSurface, 0.1)
+    property color fgColour: enabled ? (Colours.glass.enabled ? Qt.alpha(Colours.palette.m3primary, 0.9) : Colours.palette.m3primary) : Qt.alpha(Colours.palette.m3onSurface, 0.38)
+    property color bgColour: enabled ? (Colours.glass.enabled ? Colours.glass.surfaceSubtle : Colours.palette.m3secondaryContainer) : Qt.alpha(Colours.palette.m3onSurface, 0.1)
 
     property real pos: visualPosition
     property real filledWidth
@@ -50,6 +50,8 @@ Slider {
             topLeftRadius: Tokens.rounding.extraSmall / 2
             bottomLeftRadius: Tokens.rounding.extraSmall / 2
             color: root.bgColour
+            border.width: Colours.glass.enabled ? 1 : 0
+            border.color: Colours.glass.borderSubtle
         }
 
         StyledRect {
@@ -62,7 +64,7 @@ Slider {
             opacity: remaining.opacity
 
             radius: Tokens.rounding.full
-            color: root.fgColour
+            color: Colours.glass.enabled ? Qt.alpha("#ffffff", 0.5) : root.fgColour
         }
 
         StyledRect {
@@ -72,7 +74,7 @@ Slider {
             anchors.verticalCenter: parent.verticalCenter
             anchors.leftMargin: Tokens.spacing.extraSmall
 
-            implicitWidth: 4
+            implicitWidth: Colours.glass.enabled ? 6 : 4
             implicitHeight: {
                 const t = CUtils.clamp((parent.height - 12) / 16, 0, 1);
                 const lerp = (a, b) => a + (b - a) * t;
@@ -80,7 +82,9 @@ Slider {
             }
 
             radius: Tokens.rounding.full
-            color: root.fgColour
+            color: Colours.glass.enabled ? Qt.alpha("#ffffff", Colours.light ? 0.95 : 0.9) : root.fgColour
+            border.width: Colours.glass.enabled ? 1 : 0
+            border.color: Colours.glass.borderStrong
 
             Behavior on implicitHeight {
                 Anim {

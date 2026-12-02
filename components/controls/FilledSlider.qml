@@ -14,18 +14,21 @@ Slider {
 
     orientation: Qt.Vertical
 
-    background: StyledRect {
-        color: Colours.layer(Colours.palette.m3surfaceContainer, 2)
+    background: GlassRect {
+        glassLevel: 0
         radius: Tokens.rounding.full
 
         StyledRect {
             anchors.left: parent.left
             anchors.right: parent.right
+            anchors.margins: Colours.glass.enabled ? 1 : 0
 
             y: root.handle.y
             implicitHeight: parent.height - y
 
-            color: Colours.palette.m3secondary
+            color: Colours.glass.enabled ? Qt.alpha(Colours.palette.m3primary, 0.78) : Colours.palette.m3secondary
+            border.width: Colours.glass.enabled ? 1 : 0
+            border.color: Colours.glass.borderStrong
             radius: parent.radius
         }
     }
@@ -50,7 +53,9 @@ Slider {
 
             anchors.fill: parent
 
-            color: Colours.palette.m3inverseSurface
+            color: Colours.glass.enabled ? Qt.alpha("#ffffff", Colours.light ? 0.92 : 0.88) : Colours.palette.m3inverseSurface
+            border.width: Colours.glass.enabled ? 1 : 0
+            border.color: Colours.glass.borderStrong
             radius: Tokens.rounding.full
 
             MouseArea {

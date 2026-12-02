@@ -21,21 +21,29 @@ Switch {
         color: {
             if (root.disabled)
                 return root.checked ? Qt.alpha(Colours.palette.m3onSurface, 0.12) : Qt.alpha(Colours.palette.m3surfaceContainerHighest, 0.38);
+            if (Colours.glass.enabled)
+                return root.checked ? Qt.alpha(Colours.palette.m3primary, 0.85) : Colours.glass.surfaceSubtle;
             return root.checked ? Colours.palette.m3primary : Colours.layer(Colours.palette.m3surfaceContainerHighest, root.cLayer);
         }
+        border.width: Colours.glass.enabled ? 1 : 0
+        border.color: root.checked ? Colours.glass.borderStrong : Colours.glass.border
 
         implicitWidth: implicitHeight * 1.7
         implicitHeight: Tokens.font.body.medium.pointSize + Tokens.padding.small * 2
 
         StyledRect {
-            readonly property real nonAnimWidth: root.pressed ? implicitHeight * 1.2 : implicitHeight
+            readonly property real nonAnimWidth: root.pressed ? implicitHeight * 1.25 : implicitHeight
 
             radius: Tokens.rounding.full
             color: {
                 if (root.disabled)
                     return root.checked ? Colours.palette.m3surface : Qt.alpha(Colours.palette.m3onSurface, 0.12);
+                if (Colours.glass.enabled)
+                    return root.checked ? "#ffffff" : Qt.alpha("#ffffff", Colours.light ? 0.92 : 0.82);
                 return root.checked ? Colours.palette.m3onPrimary : Colours.layer(Colours.palette.m3outline, root.cLayer + 1);
             }
+            border.width: Colours.glass.enabled ? 1 : 0
+            border.color: Colours.glass.borderStrong
 
             x: root.checked ? parent.implicitWidth - nonAnimWidth - Tokens.padding.extraSmall / 2 : Tokens.padding.extraSmall / 2
             implicitWidth: nonAnimWidth

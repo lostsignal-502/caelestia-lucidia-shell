@@ -20,12 +20,13 @@ TextFieldBase {
             stateLayer.press(stateLayer.mouseX, stateLayer.mouseY);
     }
 
-    background: StyledRect {
+    background: GlassRect {
         id: bg
 
         anchors.fill: parent
-        color: Colours.tPalette.m3surfaceContainer
+        glassLevel: root.activeFocus ? 2 : 1
         radius: Tokens.rounding.full
+        border.color: Colours.glass.enabled ? (root.activeFocus ? Colours.glass.borderStrong : Colours.glass.border) : "transparent"
 
         StateLayer {
             id: stateLayer

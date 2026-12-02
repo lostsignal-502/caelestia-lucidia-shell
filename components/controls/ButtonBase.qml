@@ -62,10 +62,49 @@ StyledRect {
         return defaultRadius;
     }
     color: type === ButtonBase.Text ? "transparent" : disabled ? disabledColour : internalChecked ? activeColour : inactiveColour
+    border.width: Colours.glass.enabled && type !== ButtonBase.Text ? 1 : 0
+    border.color: {
+        if (!Colours.glass.enabled || type === ButtonBase.Text)
+            return "transparent";
+        if (disabled)
+            return Colours.glass.borderSubtle;
+        if (pressed || hovered || internalChecked)
+            return Colours.glass.borderStrong;
+        return Colours.glass.border;
+    }
+    scale: Colours.glass.enabled && pressed && !disabled ? 0.965 : 1.0
 
     // Make size required so we don't forget to set it
     required implicitWidth
     required implicitHeight
+
+    // Subtle top specular catch on Liquid Glass buttons
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        visible: Colours.glass.enabled && root.type !== ButtonBase.Text && !root.disabled
+        radius: Math.max(0, root.radius - 1)
+        gradient: Gradient {
+            GradientStop {
+                position: 0.0
+                color: Qt.alpha("#ffffff", root.hovered ? (Colours.light ? 0.24 : 0.12) : (Colours.light ? 0.14 : 0.06))
+            }
+            GradientStop {
+                position: 0.35
+                color: "transparent"
+            }
+        }
+    }
+
+    Behavior on border.color {
+        CAnim {}
+    }
+
+    Behavior on scale {
+        Anim {
+            type: Anim.FastSpatial
+        }
+    }
 
     StateLayer {
         id: stateLayer
