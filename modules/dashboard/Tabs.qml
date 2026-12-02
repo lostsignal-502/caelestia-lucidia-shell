@@ -18,15 +18,54 @@ Item {
 
     readonly property alias count: bar.count
 
-    implicitHeight: bar.implicitHeight + bar.anchors.topMargin + indicator.implicitHeight + indicator.anchors.topMargin + separator.implicitHeight
+    implicitHeight: bar.implicitHeight + Tokens.padding.small * 2
+
+    // Recessed Liquid Glass Segmented Control Track (macOS Tahoe / iOS 26 style)
+    GlassRect {
+        id: track
+
+        anchors.fill: parent
+        radius: Tokens.rounding.full
+        glassLevel: 0
+        glassHighlight: false
+
+        // Sliding illuminated Liquid Glass active tab pill
+        GlassRect {
+            id: indicator
+
+            readonly property real segWidth: bar.count > 0 ? (track.width - Tokens.padding.extraSmall * 2) / bar.count : 0
+
+            x: Tokens.padding.extraSmall + segWidth * bar.currentIndex
+            y: Tokens.padding.extraSmall
+            width: Math.max(0, segWidth)
+            height: track.height - Tokens.padding.extraSmall * 2
+            radius: Tokens.rounding.full
+            glassLevel: 2
+            color: Colours.glass.enabled ? Qt.alpha("#ffffff", Colours.light ? 0.45 : 0.16) : Colours.palette.m3primaryContainer
+            border.color: Colours.glass.borderStrong
+
+            Behavior on x {
+                Anim {
+                    type: Anim.FastSpatial
+                }
+            }
+
+            Behavior on width {
+                Anim {
+                    type: Anim.FastSpatial
+                }
+            }
+        }
+    }
 
     TabBar {
         id: bar
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.topMargin: Tokens.sizes.dashboard.tabIndicatorSpacing
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: Tokens.padding.extraSmall
+        anchors.rightMargin: Tokens.padding.extraSmall
 
         currentIndex: root.screenState.dashboardTab
         onCurrentIndexChanged: root.screenState.dashboardTab = currentIndex
@@ -53,60 +92,6 @@ Item {
                 text: modelData.text
             }
         }
-    }
-
-    Item {
-        id: indicator
-
-        anchors.top: bar.bottom
-        anchors.topMargin: 5
-
-        implicitWidth: {
-            const tab = bar.currentItem;
-            if (tab)
-                return tab.implicitWidth;
-            const width = (root.nonAnimWidth - bar.spacing * (bar.count - 1)) / bar.count;
-            return width;
-        }
-        implicitHeight: 3
-
-        x: {
-            const tab = bar.currentItem;
-            const width = (root.nonAnimWidth - bar.spacing * (bar.count - 1)) / bar.count;
-            const tabWidth = tab?.implicitWidth ?? width;
-            return width * bar.currentIndex + (width - tabWidth) / 2;
-        }
-
-        clip: true
-
-        StyledRect {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            implicitHeight: parent.implicitHeight * 2
-
-            color: Colours.palette.m3primary
-            radius: Tokens.rounding.full
-        }
-
-        Behavior on x {
-            Anim {}
-        }
-
-        Behavior on implicitWidth {
-            Anim {}
-        }
-    }
-
-    StyledRect {
-        id: separator
-
-        anchors.top: indicator.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-
-        implicitHeight: 1
-        color: Colours.palette.m3outlineVariant
     }
 
     component Tab: TabButton {
@@ -146,9 +131,9 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                implicitHeight: parent.height + Tokens.sizes.dashboard.tabIndicatorSpacing * 2
+                implicitHeight: parent.height + Tokens.padding.small
 
-                radius: Tokens.rounding.medium
+                radius: Tokens.rounding.full
                 color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurface
                 onClicked: root.screenState.dashboardTab = tab.TabBar.index
             }

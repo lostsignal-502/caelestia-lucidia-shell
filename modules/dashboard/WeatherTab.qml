@@ -65,12 +65,12 @@ Item {
             }
         }
 
-        StyledRect {
+        GlassRect {
             Layout.fillWidth: true
             implicitHeight: bigInfoRow.implicitHeight + Tokens.padding.small
 
-            radius: Tokens.rounding.extraLarge * 2
-            color: Colours.tPalette.m3surfaceContainer
+            radius: Tokens.rounding.extraLarge
+            glassLevel: 1
 
             RowLayout {
                 id: bigInfoRow

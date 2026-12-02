@@ -8,13 +8,13 @@ import qs.components.controls
 import qs.services
 import qs.utils
 
-StyledRect {
+GlassRect {
     id: root
 
     readonly property color accent: Colours.palette.m3tertiary
 
-    color: Colours.tPalette.m3surfaceContainer
-    radius: Tokens.rounding.medium
+    glassLevel: 1
+    radius: Tokens.rounding.extraLarge
 
     implicitWidth: layout.implicitWidth + Tokens.padding.extraLargeIncreased * 2
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2

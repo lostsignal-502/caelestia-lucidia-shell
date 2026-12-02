@@ -76,7 +76,6 @@ Item {
         id: cover
 
         anchors.centerIn: parent
-        shape.shape: MaterialShape.Cookie9Sided
         implicitWidth: Tokens.sizes.dashboard.mediaCoverArtSize
         implicitHeight: Tokens.sizes.dashboard.mediaCoverArtSize
     }

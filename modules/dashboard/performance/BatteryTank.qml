@@ -12,9 +12,10 @@ ClipRect {
     id: root
 
     property real animPerc: UPower.displayDevice.percentage
+    readonly property color liquidAccent: animPerc <= 0.15 ? "#FF453A" : animPerc <= 0.30 ? "#FF9F0A" : "#30D158"
 
-    color: Colours.palette.m3secondaryContainer
-    radius: Tokens.rounding.large
+    color: Colours.glass.enabled ? Colours.glass.cardSurface : Colours.palette.m3secondaryContainer
+    radius: Tokens.rounding.extraLarge
 
     implicitWidth: Config.dashboard.performance.showCpu || (Config.dashboard.performance.showGpu && Gpu.type !== GpuType.None) || Config.dashboard.performance.showStorage || Config.dashboard.performance.showMemory ? Tokens.sizes.dashboard.perfBattWidth : Tokens.sizes.dashboard.perfBattWidthSingle
     implicitHeight: Tokens.sizes.dashboard.perfBattHeight
@@ -23,38 +24,49 @@ ClipRect {
         Anim {}
     }
 
-    Contents {
-        id: layout
-
+    // Crisp iOS Liquid Glass outer hairline border
+    Rectangle {
         anchors.fill: parent
-        anchors.margins: Tokens.padding.medium
-
-        accentColour: Colours.palette.m3primary
-        textColour: Colours.palette.m3onSurface
-        subTextColour: Colours.palette.m3onSurfaceVariant
+        z: 10
+        visible: Colours.glass.enabled
+        radius: root.radius
+        color: "transparent"
+        border.width: 1
+        border.color: Colours.glass.borderSubtle
     }
 
+    // Translucent glowing iOS battery liquid fill rising from bottom
     StyledRect {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         implicitHeight: parent.height * root.animPerc
 
-        color: Colours.palette.m3secondary
-        radius: Tokens.rounding.extraSmall
+        color: Colours.glass.enabled ? Qt.alpha(root.liquidAccent, 0.38) : Colours.palette.m3secondary
+        radius: Tokens.rounding.medium
         clip: true
 
-        Contents {
+        // Crisp luminous liquid meniscus hairline at the top of the fill
+        Rectangle {
+            visible: Colours.glass.enabled && root.animPerc > 0.02
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: layout.anchors.margins
-            height: layout.height
-
-            accentColour: Colours.palette.m3primaryContainer
-            textColour: Colours.palette.m3onSecondary
-            subTextColour: Colours.palette.m3secondaryContainer
+            anchors.top: parent.top
+            height: 2
+            color: Qt.alpha(root.liquidAccent, 0.85)
         }
+    }
+
+    Contents {
+        id: layout
+
+        anchors.fill: parent
+        anchors.margins: Tokens.padding.medium
+        z: 5
+
+        accentColour: Colours.glass.enabled ? root.liquidAccent : Colours.palette.m3primary
+        textColour: Colours.palette.m3onSurface
+        subTextColour: Qt.alpha(Colours.palette.m3onSurface, 0.70)
     }
 
     component Contents: ColumnLayout {

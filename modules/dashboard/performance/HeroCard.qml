@@ -8,7 +8,7 @@ import qs.components.controls
 import qs.services
 import qs.utils
 
-StyledRect {
+GlassRect {
     id: root
 
     required property string icon
@@ -18,7 +18,7 @@ StyledRect {
     required property real usage
     required property real temperature
 
-    color: Colours.tPalette.m3surfaceContainer
+    glassLevel: 1
     radius: Tokens.rounding.extraLarge
 
     implicitWidth: Tokens.sizes.dashboard.perfHeroCardWidth
@@ -108,44 +108,52 @@ StyledRect {
         }
     }
 
-    MaterialShape {
+    // Clean iOS-style Circular Liquid Glass Usage Gauge (replaces M3E Cookie/Burst MaterialShape!)
+    Item {
         id: usageShape
 
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: Tokens.padding.medium
 
-        implicitSize: Tokens.sizes.dashboard.perfUsageShapeSize
-        color: Colours.palette.m3secondaryContainer
-        shape: {
-            if (root.usage >= 0.8)
-                return MaterialShape.SoftBurst;
-            if (root.usage >= 0.4)
-                return MaterialShape.Sunny;
-            return MaterialShape.Cookie4Sided;
-        }
-
-        Behavior on color {
-            CAnim {}
-        }
+        implicitWidth: Tokens.sizes.dashboard.perfUsageShapeSize
+        implicitHeight: Tokens.sizes.dashboard.perfUsageShapeSize
 
         StyledText {
             id: usageLabel
 
             anchors.bottom: parent.top
+            anchors.bottomMargin: 4
             anchors.horizontalCenter: parent.horizontalCenter
 
             // TRANSLATORS: labels the CPU or GPU utilisation percentage shown below it
             text: Tr.trCtx("Usage", "resource usage")
             color: Colours.palette.m3onSurfaceVariant
-            font: Tokens.font.body.small
+            font: Tokens.font.label.small
         }
 
-        StyledText {
-            anchors.centerIn: parent
-            text: isNaN(root.usage) ? "..." : Strings.percentOne(root.usage)
-            color: root.accent
-            font: Tokens.font.headline.builders.small.width(50).build()
+        CircularProgress {
+            anchors.fill: parent
+            strokeWidth: 7
+            fgColour: root.accent
+            bgColour: Qt.alpha("#ffffff", Colours.light ? 0.18 : 0.09)
+            value: isNaN(root.usage) ? 0 : root.usage
+
+            GlassRect {
+                anchors.centerIn: parent
+                implicitWidth: parent.width - 22
+                implicitHeight: implicitWidth
+                radius: implicitWidth / 2
+                glassLevel: 0
+                glassHighlight: false
+
+                StyledText {
+                    anchors.centerIn: parent
+                    text: isNaN(root.usage) ? "..." : Strings.percentOne(root.usage)
+                    color: Colours.palette.m3onSurface
+                    font: Tokens.font.title.large
+                }
+            }
         }
     }
 }

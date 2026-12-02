@@ -7,10 +7,10 @@ import Caelestia.Services
 import qs.components
 import qs.services
 
-StyledRect {
+GlassRect {
     id: root
 
-    color: Colours.tPalette.m3surfaceContainer
+    glassLevel: 1
     radius: Tokens.rounding.extraLarge
 
     implicitWidth: Tokens.sizes.dashboard.perfNetworkCardWidth

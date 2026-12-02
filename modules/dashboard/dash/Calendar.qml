@@ -221,7 +221,7 @@ CustomMouseArea {
                 }
             }
 
-            MaterialShape {
+            StyledRect {
                 id: todayIndicator
 
                 readonly property Item todayItem: grid.contentItem.children.find(c => c.model.today) ?? null
@@ -233,13 +233,16 @@ CustomMouseArea {
                 }
 
                 x: today ? today.x + (today.width - implicitWidth) / 2 : 0
-                y: today ? today.y - Tokens.padding.extraSmall - 1 : 0
+                y: today ? today.y - Tokens.padding.extraSmall / 2 : 0
 
-                implicitSize: today ? Math.max(today.implicitWidth, today.implicitHeight) + Tokens.padding.extraSmall * 2 : 0
-                shape: MaterialShape.Sunny
+                implicitWidth: today ? Math.max(today.implicitWidth, today.implicitHeight) + Tokens.padding.extraSmall : 0
+                implicitHeight: implicitWidth
+                radius: Tokens.rounding.full
 
                 clip: true
-                color: Colours.palette.m3primary
+                color: Colours.glass.enabled ? Qt.alpha(Colours.palette.m3primary, 0.85) : Colours.palette.m3primary
+                border.width: Colours.glass.enabled ? 1 : 0
+                border.color: Colours.glass.borderStrong
 
                 opacity: todayItem ? 1 : 0
 
