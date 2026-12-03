@@ -57,6 +57,13 @@ Variants {
             }
         }
 
+        // Noctalia-style Interactive Draggable Liquid Glass Desktop Widgets (0% cost when disabled)
+        Loader {
+            anchors.fill: parent
+            active: LucidiaState.desktopWidgetsEnabled
+            sourceComponent: DesktopWidgets {}
+        }
+
         Loader {
             id: clockLoader
 

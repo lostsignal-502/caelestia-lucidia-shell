@@ -337,6 +337,86 @@ RowLayout {
             }
         }
 
+        // --- NOCTALIA DAILY SCREEN-TIME TOP APPS CARD ---
+        GlassRect {
+            visible: LucidiaState.topApps.length > 0
+            Layout.fillWidth: true
+            implicitHeight: stCol.implicitHeight + Tokens.padding.medium * 1.8
+            radius: Tokens.rounding.extraLarge
+            glassLevel: 1
+
+            ColumnLayout {
+                id: stCol
+
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.medium
+                spacing: 6
+
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    MaterialIcon {
+                        text: "hourglass_top"
+                        color: Colours.palette.m3primary
+                        fontStyle: Tokens.font.icon.small
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Tr.tr("Screen Time Today")
+                        color: Colours.palette.m3onSurface
+                        font: Tokens.font.label.large
+                    }
+                }
+
+                Repeater {
+                    model: LucidiaState.topApps.slice(0, 3)
+
+                    ColumnLayout {
+                        id: stRow
+
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 2
+
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: stRow.modelData.name
+                                color: Colours.palette.m3onSurface
+                                font: Tokens.font.label.small
+                                elide: Text.ElideRight
+                            }
+
+                            StyledText {
+                                text: LucidiaState.formatDuration(stRow.modelData.seconds)
+                                color: Qt.alpha(Colours.palette.m3onSurface, 0.65)
+                                font: Tokens.font.mono.small
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 4
+                            radius: 2
+                            color: Qt.alpha("#ffffff", Colours.light ? 0.16 : 0.08)
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: Math.max(8, parent.width * stRow.modelData.fraction)
+                                radius: 2
+                                color: Colours.palette.m3primary
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // --- COMPACT CALENDAR CARD ---
         GlassRect {
             Layout.fillWidth: true
