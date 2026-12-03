@@ -216,6 +216,44 @@ ColumnLayout {
         }
     }
 
+    // === COSMIC / Noctalia Row (Hyprland Layout, Window Gaps, Emoji Picker, Desktop Widgets) ===
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.small
+
+        UtilPill {
+            Layout.fillWidth: true
+            icon: "view_quilt"
+            label: LucidiaState.hyprLayout === "master" ? Tr.tr("Master") : Tr.tr("Dwindle")
+            active: LucidiaState.hyprLayout === "master"
+            onClicked: LucidiaState.toggleHyprLayout()
+        }
+
+        UtilPill {
+            Layout.fillWidth: true
+            icon: "space_bar"
+            label: LucidiaState.hyprGapPreset === 0 ? Tr.tr("Gaps: Tight") : LucidiaState.hyprGapPreset === 1 ? Tr.tr("Gaps: Normal") : Tr.tr("Gaps: Airy")
+            active: LucidiaState.hyprGapPreset !== 1
+            onClicked: LucidiaState.cycleHyprGaps()
+        }
+
+        UtilPill {
+            Layout.fillWidth: true
+            icon: "mood"
+            label: Tr.tr("Emoji")
+            active: LucidiaState.emojiPickerOpen
+            onClicked: LucidiaState.toggleEmojiPicker()
+        }
+
+        UtilPill {
+            Layout.fillWidth: true
+            icon: "widgets"
+            label: Tr.tr("Widgets")
+            active: LucidiaState.desktopWidgetsEnabled
+            onClicked: LucidiaState.desktopWidgetsEnabled = !LucidiaState.desktopWidgetsEnabled
+        }
+    }
+
     component UtilPill: GlassRect {
         id: upill
 

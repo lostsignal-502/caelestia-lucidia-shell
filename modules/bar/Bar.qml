@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Services.SystemTray
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Services
@@ -116,6 +117,24 @@ Item {
                     pressedColor: "#1FA633"
                     glyphColor: "#004D0A"
                     onClicked: Hypr.dispatch("fullscreen 1")
+                }
+
+                // COSMIC / Hyprland Always-on-Top Window Pin
+                Item {
+                    implicitWidth: 20
+                    implicitHeight: 20
+
+                    MaterialIcon {
+                        anchors.centerIn: parent
+                        text: "keep"
+                        color: Qt.alpha(Colours.palette.m3onSurface, 0.72)
+                        fontStyle: Tokens.font.icon.small
+                    }
+
+                    StateLayer {
+                        radius: 10
+                        onClicked: LucidiaState.pinActiveWindow()
+                    }
                 }
             }
 
@@ -349,7 +368,48 @@ Item {
                 }
             }
 
-            // Audio Pill (borderless hover pill; scroll adjusts volume, click toggles mute)
+            // KDE Plasma-style Compact System Tray Capsule (background apps)
+            Row {
+                readonly property var trayList: SystemTray.items.values.filter(i => i.status !== Status.Passive)
+                visible: trayList.length > 0
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 6
+
+                Repeater {
+                    model: parent.trayList
+
+                    Item {
+                        id: tItem
+
+                        required property SystemTrayItem modelData
+                        implicitWidth: 20
+                        implicitHeight: 20
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 15
+                            height: 15
+                            source: tItem.modelData.icon
+                            asynchronous: true
+                            smooth: true
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: e => {
+                                if (e.button === Qt.RightButton)
+                                    tItem.modelData.secondaryActivate();
+                                else
+                                    tItem.modelData.activate();
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Audio Pill (left-click: Per-App Mixer, middle-click: Mute, right-click: Cycle Output, scroll: Volume)
             Item {
                 implicitWidth: audioRow.implicitWidth + 14
                 implicitHeight: 30
@@ -363,7 +423,7 @@ Item {
                     MaterialIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Icons.getVolumeIcon(Audio.volume, Audio.muted)
-                        color: Audio.muted ? Qt.alpha(Colours.palette.m3onSurface, 0.42) : Colours.palette.m3onSurface
+                        color: LucidiaState.audioMixerOpen ? Colours.palette.m3primary : Audio.muted ? Qt.alpha(Colours.palette.m3onSurface, 0.42) : Colours.palette.m3onSurface
                         fontStyle: Tokens.font.icon.small
                         fill: 1
                     }
@@ -378,12 +438,14 @@ Item {
 
                 StateLayer {
                     radius: 15
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                     onClicked: e => {
                         if (e.button === Qt.RightButton) {
                             Audio.cycleNextAudioOutput();
-                        } else if (Audio.sink?.audio) {
+                        } else if (e.button === Qt.MiddleButton && Audio.sink?.audio) {
                             Audio.sink.audio.muted = !Audio.sink.audio.muted;
+                        } else {
+                            LucidiaState.toggleAudioMixer();
                         }
                     }
                 }
@@ -420,9 +482,25 @@ Item {
                         fontStyle: Tokens.font.icon.small
                     }
 
-                    BluetoothStatus {
+                    // 1-Click Bluetooth Quick-Connect Trigger
+                    Item {
                         anchors.verticalCenter: parent.verticalCenter
-                        colour: Colours.palette.m3onSurface
+                        implicitWidth: btStatus.implicitWidth + 4
+                        implicitHeight: 24
+
+                        BluetoothStatus {
+                            id: btStatus
+
+                            anchors.centerIn: parent
+                            colour: LucidiaState.bluetoothSheetOpen ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            z: 10
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: LucidiaState.toggleBluetooth()
+                        }
                     }
 
                     BatteryStatus {
@@ -438,6 +516,29 @@ Item {
             }
 
             BarDivider {}
+
+            // Noctalia Emoji & Symbols Trigger
+            GlassRect {
+                implicitWidth: 30
+                implicitHeight: 30
+                radius: 15
+                glassLevel: LucidiaState.emojiPickerOpen ? 2 : 0
+                glassHighlight: LucidiaState.emojiPickerOpen
+                color: LucidiaState.emojiPickerOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
+                border.width: LucidiaState.emojiPickerOpen ? 1 : 0
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: "mood"
+                    color: LucidiaState.emojiPickerOpen ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                    fontStyle: Tokens.font.icon.small
+                }
+
+                StateLayer {
+                    radius: parent.radius
+                    onClicked: LucidiaState.toggleEmojiPicker()
+                }
+            }
 
             // Liquid Glass Scratchpad Trigger
             GlassRect {
