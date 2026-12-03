@@ -46,11 +46,11 @@ RowLayout {
     }
 
     // =========================================================================
-    // LEFT COLUMN (~540px): Hero Profile+Clock+Weather + Modular Quick Settings
+    // LEFT COLUMN (~565px): Hero Profile+Clock+Weather + Modular Quick Settings
     // =========================================================================
     ColumnLayout {
-        Layout.preferredWidth: 540
-        Layout.fillHeight: true
+        Layout.preferredWidth: 565
+        Layout.alignment: Qt.AlignTop
         spacing: Tokens.spacing.medium
 
         // --- HERO CARD: Avatar + Greeting + System Identity + Live Clock & Weather ---
@@ -67,34 +67,43 @@ RowLayout {
                 anchors.margins: Tokens.padding.large
                 spacing: Tokens.spacing.medium
 
-                // Circular Liquid Glass Avatar
-                Rectangle {
+                // Perfect Circular Liquid Glass Avatar (ClipRect clips Visual cleanly!)
+                Item {
                     implicitWidth: 58
                     implicitHeight: 58
-                    radius: 29
-                    color: Qt.alpha(Colours.palette.m3primary, 0.20)
-                    border.width: 1.5
-                    border.color: Colours.glass.borderStrong
-                    clip: true
 
-                    Visual {
-                        id: pfp
-
+                    ClipRect {
                         anchors.fill: parent
-                        source: `${Paths.home}/.face`
+                        radius: 29
+                        color: Qt.alpha(Colours.palette.m3primary, 0.20)
+
+                        Visual {
+                            id: pfp
+
+                            anchors.fill: parent
+                            source: `${Paths.home}/.face`
+                        }
+
+                        MaterialIcon {
+                            anchors.centerIn: parent
+                            visible: !pfp.ready
+                            text: "person"
+                            color: Colours.palette.m3onSurface
+                            fontStyle: Tokens.font.icon.large
+                            fill: 1
+                        }
                     }
 
-                    MaterialIcon {
-                        anchors.centerIn: parent
-                        visible: !pfp.ready
-                        text: "person"
-                        color: Colours.palette.m3onSurface
-                        fontStyle: Tokens.font.icon.large
-                        fill: 1
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 29
+                        color: "transparent"
+                        border.width: 1.5
+                        border.color: Colours.glass.borderStrong
                     }
 
                     StateLayer {
-                        radius: parent.radius
+                        radius: 29
                         onClicked: {
                             root.screenState.dashboard = false;
                             root.facePicker.open();
@@ -170,7 +179,6 @@ RowLayout {
             id: qsContent
 
             Layout.fillWidth: true
-            Layout.fillHeight: true
         }
     }
 
@@ -179,7 +187,7 @@ RowLayout {
     // =========================================================================
     ColumnLayout {
         Layout.preferredWidth: 330
-        Layout.fillHeight: true
+        Layout.alignment: Qt.AlignTop
         spacing: Tokens.spacing.medium
 
         // --- HORIZONTAL LIQUID GLASS NOW PLAYING CARD ---

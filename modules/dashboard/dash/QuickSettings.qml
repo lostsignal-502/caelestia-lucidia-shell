@@ -90,7 +90,7 @@ ColumnLayout {
         QsTile {
             Layout.fillWidth: true
             icon: "sports_esports"
-            title: Tr.tr("Game Mode")
+            title: Tr.tr("Gaming")
             subtitle: RuntimeState.gameMode ? Tr.tr("Boosted") : Tr.tr("Normal")
             active: RuntimeState.gameMode
             onClicked: RuntimeState.gameMode = !RuntimeState.gameMode
@@ -99,7 +99,7 @@ ColumnLayout {
         QsTile {
             Layout.fillWidth: true
             icon: Colours.light ? "light_mode" : "dark_mode"
-            title: Tr.tr("Appearance")
+            title: Tr.tr("Theme")
             subtitle: Colours.light ? Tr.tr("Light Glass") : Tr.tr("Dark Glass")
             active: Colours.light
             onClicked: Colours.setMode(Colours.light ? "dark" : "light")
