@@ -69,7 +69,7 @@ StyledWindow {
     name: "drawers"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: (fsTransitionProg > 0 && contentItem.Config.general.showOverFullscreen) || (hasSpecialWorkspace && hasFullscreenOnNormalWs) ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.keyboardFocus: screenState.launcher || screenState.session || LucidiaState.scratchpadOpen || LucidiaState.clipboardOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: screenState.launcher || screenState.session || LucidiaState.scratchpadOpen || LucidiaState.clipboardOpen || LucidiaState.emojiPickerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: hasFullscreen ? emptyRegion : regions
 
@@ -118,7 +118,7 @@ StyledWindow {
             const conf = root.contentItem.Config;
             if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled) || (s.sidebar && conf.sidebar.enabled) || (s.dashboard && conf.dashboard.enabled))
                 return true;
-            if (LucidiaState.glassStudioOpen || LucidiaState.workspaceExposeOpen || LucidiaState.clipboardOpen || LucidiaState.scratchpadOpen)
+            if (LucidiaState.glassStudioOpen || LucidiaState.workspaceExposeOpen || LucidiaState.clipboardOpen || LucidiaState.scratchpadOpen || LucidiaState.emojiPickerOpen || LucidiaState.audioMixerOpen || LucidiaState.bluetoothSheetOpen)
                 return true;
             if (panels.popouts.currentName.startsWith("traymenu") && (panels.popouts.current as StackView)?.depth > 1)
                 return true;
@@ -318,6 +318,30 @@ StyledWindow {
             deformAmount: 0.06
             radius: Tokens.rounding.extraLarge
         }
+
+        PanelBg {
+            id: emojiBg
+
+            panel: panels.emojiPickerSheet
+            deformAmount: 0.06
+            radius: Tokens.rounding.extraLarge
+        }
+
+        PanelBg {
+            id: audioMixerBg
+
+            panel: panels.audioMixerSheet
+            deformAmount: 0.06
+            radius: Tokens.rounding.extraLarge
+        }
+
+        PanelBg {
+            id: bluetoothBg
+
+            panel: panels.bluetoothSheet
+            deformAmount: 0.06
+            radius: Tokens.rounding.extraLarge
+        }
     }
 
     Interactions {
@@ -371,10 +395,12 @@ StyledWindow {
         BarWrapper {
             id: bar
 
-            anchors.top: parent.top
+            anchors.top: LucidiaState.barAtBottom ? undefined : parent.top
+            anchors.bottom: LucidiaState.barAtBottom ? parent.bottom : undefined
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.topMargin: bar.topMargin
+            anchors.topMargin: LucidiaState.barAtBottom ? 0 : bar.topMargin
+            anchors.bottomMargin: LucidiaState.barAtBottom ? bar.topMargin : 0
             anchors.leftMargin: bar.sideMargin
             anchors.rightMargin: bar.sideMargin
 
@@ -383,6 +409,32 @@ StyledWindow {
             popouts: panels.popouts
 
             fullscreen: root.hasFullscreen
+        }
+
+        // macOS Hot Corners: Top-Left -> Mission Control, Top-Right -> Notification Sidebar
+        MouseArea {
+            visible: LucidiaState.hotCornersEnabled && !root.hasFullscreen
+            anchors.top: parent.top
+            anchors.left: parent.left
+            width: 6
+            height: 6
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            onEntered: {
+                if (!LucidiaState.workspaceExposeOpen)
+                    LucidiaState.toggleWorkspaceExpose();
+            }
+        }
+
+        MouseArea {
+            visible: LucidiaState.hotCornersEnabled && !root.hasFullscreen
+            anchors.top: parent.top
+            anchors.right: parent.right
+            width: 6
+            height: 6
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            onEntered: root.screenState.sidebar = true
         }
     }
 

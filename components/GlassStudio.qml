@@ -224,6 +224,27 @@ Item {
             }
         }
 
+        // Noctalia / macOS Layout & UX Toggles (Bar Position, Desktop Widgets, Hot Corners)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            PresetPill {
+                label: LucidiaState.barAtBottom ? "Bar: Bottom" : "Bar: Top"
+                onClicked: LucidiaState.barAtBottom = !LucidiaState.barAtBottom
+            }
+
+            PresetPill {
+                label: LucidiaState.desktopWidgetsEnabled ? "Widgets: On" : "Widgets: Off"
+                onClicked: LucidiaState.desktopWidgetsEnabled = !LucidiaState.desktopWidgetsEnabled
+            }
+
+            PresetPill {
+                label: LucidiaState.hotCornersEnabled ? "Corners: On" : "Corners: Off"
+                onClicked: LucidiaState.hotCornersEnabled = !LucidiaState.hotCornersEnabled
+            }
+        }
+
         // macOS "About This Mac" style Lucidia System Identity Badge
         GlassRect {
             Layout.fillWidth: true

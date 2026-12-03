@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import qs.services
 import qs.modules.bar as Bar
 
 Region {
@@ -78,6 +79,38 @@ Region {
     R {
         panel: root.panels.scratchpadSheet
         active: root.panels.scratchpadSheet.visible
+    }
+
+    R {
+        panel: root.panels.emojiPickerSheet
+        active: root.panels.emojiPickerSheet.visible
+    }
+
+    R {
+        panel: root.panels.audioMixerSheet
+        active: root.panels.audioMixerSheet.visible
+    }
+
+    R {
+        panel: root.panels.bluetoothSheet
+        active: root.panels.bluetoothSheet.visible
+    }
+
+    // macOS Hot Corners input regions (6x6px at top-left & top-right when enabled)
+    Region {
+        x: 0
+        y: 0
+        width: LucidiaState.hotCornersEnabled ? 6 : 0
+        height: LucidiaState.hotCornersEnabled ? 6 : 0
+        intersection: Intersection.Combine
+    }
+
+    Region {
+        x: root.win.width - 6
+        y: 0
+        width: LucidiaState.hotCornersEnabled ? 6 : 0
+        height: LucidiaState.hotCornersEnabled ? 6 : 0
+        intersection: Intersection.Combine
     }
 
     component R: Region {

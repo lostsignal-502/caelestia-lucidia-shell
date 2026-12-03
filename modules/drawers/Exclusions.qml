@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import qs.components.containers
+import qs.services
 import qs.modules.bar as Bar
 
 Scope {
@@ -12,11 +13,12 @@ Scope {
     required property ShellScreen screen
     required property Bar.BarWrapper bar
 
-    // Single top exclusion zone for the Lucidia Floating Top Bar (no 4-sided frame!)
+    // Dynamic Top/Bottom exclusion zone following LucidiaState.barAtBottom
     StyledWindow {
         screen: root.screen
         name: "topbar-exclusion"
-        anchors.top: true
+        anchors.top: !LucidiaState.barAtBottom
+        anchors.bottom: LucidiaState.barAtBottom
         exclusiveZone: root.bar.exclusiveZone
         mask: Region {}
         implicitWidth: 1

@@ -38,12 +38,15 @@ Item {
     readonly property alias workspaceExpose: workspaceExpose
     readonly property alias clipboardSheet: clipboardSheet
     readonly property alias scratchpadSheet: scratchpadSheet
+    readonly property alias emojiPickerSheet: emojiPickerSheet
+    readonly property alias audioMixerSheet: audioMixerSheet
+    readonly property alias bluetoothSheet: bluetoothSheet
 
     anchors.fill: parent
-    anchors.topMargin: bar.visible ? (bar.topMargin + bar.barHeight + 10) : 12
+    anchors.topMargin: !LucidiaState.barAtBottom && bar.visible ? (bar.topMargin + bar.barHeight + 10) : 12
     anchors.leftMargin: 16
     anchors.rightMargin: 16
-    anchors.bottomMargin: 16
+    anchors.bottomMargin: LucidiaState.barAtBottom && bar.visible ? (bar.topMargin + bar.barHeight + 10) : 16
 
     Item {
         id: osdWrapper
@@ -206,5 +209,38 @@ Item {
         anchors.top: parent.top
         anchors.right: parent.right
         sourceComponent: ScratchpadSheet {}
+    }
+
+    // Noctalia Liquid Glass Emoji & Symbols Picker
+    Loader {
+        id: emojiPickerSheet
+
+        active: LucidiaState.emojiPickerOpen
+        visible: active
+        anchors.top: parent.top
+        anchors.right: parent.right
+        sourceComponent: EmojiPickerSheet {}
+    }
+
+    // KDE Plasma Per-App Audio Mixer Sheet
+    Loader {
+        id: audioMixerSheet
+
+        active: LucidiaState.audioMixerOpen
+        visible: active
+        anchors.top: parent.top
+        anchors.right: parent.right
+        sourceComponent: AudioMixerSheet {}
+    }
+
+    // GNOME / macOS 1-Click Bluetooth Quick-Connect Sheet
+    Loader {
+        id: bluetoothSheet
+
+        active: LucidiaState.bluetoothSheetOpen
+        visible: active
+        anchors.top: parent.top
+        anchors.right: parent.right
+        sourceComponent: BluetoothSheet {}
     }
 }
