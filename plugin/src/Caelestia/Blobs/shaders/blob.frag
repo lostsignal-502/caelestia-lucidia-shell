@@ -338,9 +338,12 @@ void main() {
             vec3 baseSample = sampleFrostedBackdrop(pixel, frostLod);
             float luma = dot(baseSample, vec3(0.299, 0.587, 0.114));
             vec3 vibrant = mix(vec3(luma), baseSample, 1.24);
-            float tintAmt = clamp(color.a * 0.40, 0.05, 0.18);
+            float colorLuma = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            float tintAmt = colorLuma > 0.55
+                ? clamp(color.a * 0.85, 0.50, 0.68)
+                : clamp(color.a * 0.40, 0.05, 0.18);
             bodyRgb = mix(vibrant, color.rgb, tintAmt);
-            bodyAlpha = mix(color.a, 0.80, refractMix);
+            bodyAlpha = mix(color.a, colorLuma > 0.55 ? 0.88 : 0.80, refractMix);
         }
         float outA = bodyAlpha * coverage;
         fragColor = vec4(bodyRgb * outA, outA) * qt_Opacity;
@@ -405,9 +408,12 @@ void main() {
         float luma = dot(baseSample, vec3(0.299, 0.587, 0.114));
         vec3 vibrant = mix(vec3(luma), baseSample, 1.24);
 
-        float tintAmt = clamp(color.a * 0.40, 0.05, 0.18);
+        float colorLuma = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+        float tintAmt = colorLuma > 0.55
+            ? clamp(color.a * 0.85, 0.50, 0.68)
+            : clamp(color.a * 0.40, 0.05, 0.18);
         refractedRgb = mix(vibrant, color.rgb, tintAmt);
-        outAlpha = mix(color.a, 0.80, refractMix);
+        outAlpha = mix(color.a, colorLuma > 0.55 ? 0.88 : 0.80, refractMix);
     }
 
     float specEnergy = (keySpec + bounceSpec) * specularStrength * 0.56 + bevelGlow + ptrGlow * curve * 0.32 + beatGlow * curve * 0.22;
