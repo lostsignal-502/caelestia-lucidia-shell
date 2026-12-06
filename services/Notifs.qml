@@ -2,6 +2,7 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtCore
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
@@ -20,7 +21,49 @@ Singleton {
     readonly property list<NotifData> notClosed: list.filter(n => !n.closed)
     readonly property list<NotifData> popups: list.filter(n => n.popup)
 
+    readonly property bool timedQuiet: quietTimer.running
+    readonly property bool focusQuiet: LucidiaState.focusRunning && LucidiaState.focusSilencesNotifications
+    readonly property bool quiet: PersistentState.doNotDisturb || timedQuiet || focusQuiet
+
+    readonly property list<string> mutedApps: notificationSettings.mutedApps
+
     property bool loaded
+
+    function setAppMuted(appName: string, muted: bool): void {
+        if (!appName)
+            return;
+
+        const otherApps = notificationSettings.mutedApps.filter(name => name !== appName);
+        notificationSettings.mutedApps = muted ? [...otherApps, appName] : otherApps;
+        notificationSettings.sync();
+    }
+
+    Settings {
+        id: notificationSettings
+
+        location: "file://" + Paths.state + "/lucidia-tools.ini"
+        category: "Notifications"
+        property list<string> mutedApps: []
+    }
+
+    function pausePopups(): void {
+        pauseFor(30);
+    }
+
+    function pauseFor(minutes: int): void {
+        quietTimer.interval = minutes * 60 * 1000;
+        quietTimer.restart();
+    }
+
+    function resumePopups(): void {
+        quietTimer.stop();
+    }
+
+    Timer {
+        id: quietTimer
+
+        interval: 30 * 60 * 1000
+    }
 
     function hasFullscreen(): bool {
         for (const monitor of Hypr.monitors.values) {
@@ -30,8 +73,8 @@ Singleton {
         return false;
     }
 
-    function shouldShowPopup(): bool {
-        if (PersistentState.doNotDisturb || ShellState.anySidebarOpen())
+    function shouldShowPopup(appName: string): bool {
+        if (mutedApps.includes(appName) || quiet || ShellState.anySidebarOpen())
             return false;
         if (GlobalConfig.notifs.fullscreen === NotifsFullscreen.Off && hasFullscreen())
             return false;
@@ -45,6 +88,8 @@ Singleton {
 
     Connections {
         function onDoNotDisturbChanged(): void {
+            if (root.timedQuiet || root.focusQuiet)
+                return;
             if (!GlobalConfig.utilities.toasts.dndChanged)
                 return;
 
@@ -92,7 +137,7 @@ Singleton {
             notif.tracked = true;
 
             const comp = notifComp.createObject(root, {
-                popup: root.shouldShowPopup(),
+                popup: root.shouldShowPopup(notif.appName ?? ""),
                 notification: notif
             });
             root.list = [comp, ...root.list];
@@ -152,6 +197,18 @@ Singleton {
         function clear(): void {
             for (const notif of root.list.slice())
                 notif.close();
+        }
+
+        function pausePopups(): void {
+            root.pausePopups();
+        }
+
+        function resumePopups(): void {
+            root.resumePopups();
+        }
+
+        function arePopupsPaused(): bool {
+            return root.timedQuiet;
         }
 
         function isDndEnabled(): bool {

@@ -49,7 +49,7 @@ Item {
 
             PropertyChanges {
                 root.implicitWidth: Math.max(root.Tokens.sizes.launcher.itemWidth * 1.2, wallpaperList.implicitWidth)
-                root.implicitHeight: root.Tokens.sizes.launcher.wallpaperHeight
+                root.implicitHeight: Math.min(root.maxHeight, root.Tokens.sizes.launcher.wallpaperHeight)
                 wallpaperList.active: true
             }
         }

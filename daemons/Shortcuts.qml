@@ -110,6 +110,53 @@ Scope {
     }
 
     IpcHandler {
+        function toggleClipboard(): void {
+            LucidiaState.toggleClipboard();
+        }
+
+        function moveActiveToWorkspace(workspace: int): void {
+            Hypr.moveWindowToWorkspace(Hypr.activeToplevel, workspace);
+        }
+
+        function newDesktop(): void {
+            Hypr.focusDesktopWorkspace(String(Hypr.nextFreeWorkspace()));
+        }
+
+        function toggleTaskView(): void {
+            LucidiaState.toggleWorkspaceExpose();
+        }
+
+        function toggleDesktop(): void {
+            ShellState.forActive()?.toggleDesktop();
+        }
+
+        function openQuickLinks(): void {
+            if (GlobalConfig.sidebar.enabled)
+                ShellState.forActive()?.openQuickTools(4);
+        }
+
+        function openQuickTools(): void {
+            const screenState = ShellState.forActive();
+            if (screenState && GlobalConfig.sidebar.enabled)
+                screenState.openQuickTools(0);
+        }
+
+        function openSnapLayouts(): void {
+            const screenState = ShellState.forActive();
+            if (screenState && GlobalConfig.sidebar.enabled)
+                screenState.openQuickTools(3);
+        }
+
+        function snapActive(zone: string): void {
+            Hypr.snapWindow(Hypr.activeToplevel, zone);
+        }
+
+        function openFileShelf(): void {
+            const screenState = ShellState.forActive();
+            if (screenState && GlobalConfig.sidebar.enabled)
+                screenState.openQuickTools(2);
+        }
+
         function toggle(drawer: string): void {
             if (list().split("\n").includes(drawer)) {
                 if (root.hasFullscreen && ["launcher", "session", "dashboard"].includes(drawer))

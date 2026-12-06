@@ -9,8 +9,11 @@ import qs.services
 Singleton {
     property ShellRoot shellRoot
 
+    signal captureRegionRequested()
+    signal fileShelfPickerRequested(ScreenState screenState)
+
     function anySidebarOpen(): bool {
-        return states.instances.some(s => s.sidebar);
+        return states.instances.some(s => s.sidebar && s.sidebarPage === 0);
     }
 
     function forScreen(screen: ShellScreen): ScreenState {

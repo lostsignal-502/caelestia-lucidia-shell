@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
+import QtQuick.Dialogs as Dialogs
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -16,6 +17,26 @@ import qs.modules.bar
 
 StyledWindow {
     id: root
+
+    Connections {
+        target: ShellState
+
+        function onFileShelfPickerRequested(screenState: ScreenState): void {
+            if (screenState === root.screenState)
+                fileShelfPicker.open();
+        }
+    }
+
+    Dialogs.FileDialog {
+        id: fileShelfPicker
+
+        title: qsTr("Add files to the shelf")
+        fileMode: Dialogs.FileDialog.OpenFiles
+        onAccepted: {
+            QuickToolsState.addFiles(selectedFiles);
+            root.screenState.openQuickTools(2);
+        }
+    }
 
     readonly property alias bar: bar
     readonly property alias interactionWrapper: interactions
@@ -69,7 +90,7 @@ StyledWindow {
     name: "drawers"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: (fsTransitionProg > 0 && contentItem.Config.general.showOverFullscreen) || (hasSpecialWorkspace && hasFullscreenOnNormalWs) ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.keyboardFocus: screenState.launcher || screenState.session || LucidiaState.scratchpadOpen || LucidiaState.clipboardOpen || LucidiaState.emojiPickerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: screenState.launcher || screenState.session || screenState.sidebar || LucidiaState.workspaceExposeOpen || LucidiaState.scratchpadOpen || LucidiaState.clipboardOpen || LucidiaState.emojiPickerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: hasFullscreen ? emptyRegion : regions
 
@@ -185,8 +206,8 @@ StyledWindow {
             glassBorderColor: Colours.glass.border
             backdropPath: Wallpapers.current
             screenSize: Qt.size(root.width, root.height)
-            refractionStrength: 42
-            refractionMix: hasOpenWindows ? 0.55 : 0.96
+            refractionStrength: 18
+            refractionMix: hasOpenWindows ? 0.28 : 0.48
             pointerPos: Qt.point(interactions.mouseX, interactions.mouseY)
             pointerActive: interactions.containsMouse ? 1.0 : 0.0
             audioBeat: LucidiaState.audioBeatLevel
@@ -208,7 +229,7 @@ StyledWindow {
             y: bar.y
             implicitWidth: bar.visible ? bar.width : 0
             implicitHeight: bar.visible ? bar.height : 0
-            radius: bar.height / 2
+            radius: Math.min(18, bar.height / 2)
             deformScale: 0
         }
 

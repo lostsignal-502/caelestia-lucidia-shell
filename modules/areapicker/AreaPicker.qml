@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -47,7 +48,17 @@ Scope {
         }
     }
 
+    Connections {
+        target: ShellState
+
+        function onCaptureRegionRequested(): void {
+            pickerIpc.openClip();
+        }
+    }
+
     IpcHandler {
+        id: pickerIpc
+
         function open(): void {
             root.freeze = false;
             root.closing = false;

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import Quickshell
 import Caelestia.Config
 import Caelestia.I18n
@@ -17,7 +18,15 @@ Item {
 
     required property Props props
     required property ScreenState screenState
-    readonly property int notifCount: Notifs.list.reduce((acc, n) => n.closed ? acc : acc + 1, 0)
+    readonly property var appNames: [...new Set([...Notifs.notClosed.map(n => n.appName), ...Notifs.mutedApps])].sort((a, b) => a.localeCompare(b))
+    property string appFilter
+    readonly property var matchingNotifs: appFilter ? Notifs.notClosed.filter(n => n.appName === appFilter) : Notifs.notClosed
+    readonly property int notifCount: matchingNotifs.length
+
+    onAppNamesChanged: {
+        if (appFilter && !appNames.includes(appFilter))
+            appFilter = "";
+    }
 
     anchors.fill: parent
     anchors.margins: Tokens.padding.medium
@@ -73,12 +82,41 @@ Item {
         }
     }
 
+    RowLayout {
+        id: filter
+
+        anchors.top: title.bottom
+        anchors.topMargin: Tokens.spacing.small
+        anchors.left: title.left
+        anchors.right: title.right
+        visible: root.appNames.length > 0
+
+        Controls.ComboBox {
+            Layout.fillWidth: true
+            model: [Tr.tr("All apps"), ...root.appNames]
+            textRole: ""
+            currentIndex: root.appFilter ? root.appNames.indexOf(root.appFilter) + 1 : 0
+            Accessible.name: Tr.tr("Filter notifications by app")
+            onActivated: index => root.appFilter = index > 0 ? root.appNames[index - 1] : ""
+        }
+
+        IconButton {
+            readonly property bool muted: Notifs.mutedApps.includes(root.appFilter)
+
+            visible: root.appFilter !== ""
+            icon: muted ? "notifications_off" : "notifications_active"
+            type: muted ? IconButton.Tonal : IconButton.Text
+            Accessible.name: muted ? Tr.tr("Unmute %1").arg(root.appFilter) : Tr.tr("Mute popups from %1").arg(root.appFilter)
+            onClicked: Notifs.setAppMuted(root.appFilter, !muted)
+        }
+    }
+
     ClipRect {
         id: clipRect
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: title.bottom
+        anchors.top: filter.visible ? filter.bottom : title.bottom
         anchors.bottom: parent.bottom
         anchors.topMargin: Tokens.spacing.medium
 
@@ -141,6 +179,7 @@ Item {
                 props: root.props
                 screenState: root.screenState
                 container: view
+                appFilter: root.appFilter
             }
         }
     }
@@ -148,11 +187,14 @@ Item {
     Timer {
         id: clearTimer
 
+        property string targetApp
+
         repeat: true
         triggeredOnStart: true
-        interval: Math.max(15, Math.min(80, 69.8 - 12.3 * Math.log(Notifs.notClosed.length)))
+        interval: Math.max(15, Math.min(80, 69.8 - 12.3 * Math.log(root.matchingNotifs.length)))
         onTriggered: {
-            const first = Notifs.notClosed[0];
+            const pending = targetApp ? Notifs.notClosed.filter(n => n.appName === targetApp) : Notifs.notClosed;
+            const first = pending[0];
             if (!first) {
                 stop();
                 return;
@@ -160,7 +202,7 @@ Item {
 
             const appName = first.appName;
             let cleared = 0;
-            for (const n of Notifs.notClosed.filter(n => n.appName === appName)) {
+            for (const n of pending.filter(n => n.appName === appName)) {
                 n.close();
                 cleared++;
                 if (cleared > 30) {
@@ -186,7 +228,11 @@ Item {
 
             icon: "clear_all"
             font: Tokens.font.icon.large
-            onClicked: clearTimer.start()
+            Accessible.name: root.appFilter ? Tr.tr("Clear notifications from %1").arg(root.appFilter) : Tr.tr("Clear all notifications")
+            onClicked: {
+                clearTimer.targetApp = root.appFilter;
+                clearTimer.restart();
+            }
 
             Elevation {
                 anchors.fill: parent

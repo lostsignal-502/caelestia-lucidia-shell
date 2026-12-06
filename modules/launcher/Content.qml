@@ -1,6 +1,9 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
@@ -19,8 +22,11 @@ Item {
     readonly property int padding: Tokens.padding.large
     readonly property int rounding: Tokens.rounding.extraLarge
 
+    readonly property real modeStripHeight: modes.implicitHeight + Tokens.spacing.small
+    readonly property real pinnedHeight: pins.visible ? pins.implicitHeight + Tokens.spacing.small : 0
+
     implicitWidth: listWrapper.width + padding * 2
-    implicitHeight: search.height + listWrapper.height + padding * 2 + Tokens.spacing.medium
+    implicitHeight: search.height + modeStripHeight + pinnedHeight + listWrapper.height + padding * 2 + Tokens.spacing.large
 
     // Spotlight-style Search Bar at the TOP
     SearchBar {
@@ -101,6 +107,125 @@ Item {
         }
     }
 
+    RowLayout {
+        id: modes
+
+        anchors.top: search.bottom
+        anchors.topMargin: Tokens.spacing.small
+        anchors.left: search.left
+        anchors.right: search.right
+        spacing: Tokens.spacing.small
+
+        IconTextButton {
+            Layout.fillWidth: true
+            text: Tr.tr("Apps")
+            icon: "apps"
+            type: (!search.text.startsWith(GlobalConfig.launcher.actionPrefix)) ? IconTextButton.Tonal : IconTextButton.Text
+            onClicked: root.setSearchMode("")
+        }
+
+        IconTextButton {
+            Layout.fillWidth: true
+            text: Tr.tr("Commands")
+            icon: "terminal"
+            type: (search.text.startsWith(GlobalConfig.launcher.actionPrefix) && !search.text.startsWith(GlobalConfig.launcher.actionPrefix + "calc ") && !list.showWallpapers) ? IconTextButton.Tonal : IconTextButton.Text
+            onClicked: root.setSearchMode(GlobalConfig.launcher.actionPrefix)
+        }
+
+        IconTextButton {
+            Layout.fillWidth: true
+            text: Tr.tr("Calculator")
+            icon: "calculate"
+            type: (search.text.startsWith(GlobalConfig.launcher.actionPrefix + "calc ")) ? IconTextButton.Tonal : IconTextButton.Text
+            onClicked: root.setSearchMode(GlobalConfig.launcher.actionPrefix + "calc ")
+        }
+
+        IconTextButton {
+            Layout.fillWidth: true
+            text: Tr.tr("Wallpapers")
+            icon: "wallpaper"
+            type: (list.showWallpapers) ? IconTextButton.Tonal : IconTextButton.Text
+            onClicked: root.setSearchMode(GlobalConfig.launcher.actionPrefix + "wallpaper ")
+        }
+    }
+
+    ColumnLayout {
+        id: pins
+
+        anchors.top: modes.bottom
+        anchors.topMargin: Tokens.spacing.small
+        anchors.left: modes.left
+        anchors.right: modes.right
+        visible: search.text.length === 0 && Apps.pinnedApps.length > 0
+
+        StyledText {
+            text: Tr.tr("Pinned apps")
+            color: Colours.palette.m3onSurfaceVariant
+            font: Tokens.font.label.large
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            uniformCellWidths: true
+
+            Repeater {
+                model: pins.visible ? Apps.pinnedApps : []
+
+                GlassRect {
+                    id: pin
+
+                    required property DesktopEntry modelData
+
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    implicitHeight: 56
+                    glassLevel: 0
+
+                    Column {
+                        anchors.centerIn: parent
+                        width: Math.max(0, pin.width - Tokens.padding.small * 2)
+                        spacing: Tokens.spacing.extraSmall
+
+                        IconImage {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            implicitSize: 24
+                            source: Quickshell.iconPath(pin.modelData.icon, "image-missing")
+                        }
+
+                        StyledText {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: pin.modelData.name
+                            elide: Text.ElideRight
+                            font: Tokens.font.label.small
+                        }
+                    }
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.name
+                    Accessible.onPressAction: pin.launch()
+
+                    function launch(): void {
+                        Apps.launch(modelData);
+                        root.screenState.launcher = false;
+                    }
+
+                    StateLayer {
+                        radius: parent.radius
+                        onClicked: pin.launch()
+                    }
+                }
+            }
+        }
+    }
+
+    function setSearchMode(prefix: string): void {
+        search.text = prefix;
+        search.cursorPosition = prefix.length;
+        search.forceActiveFocus();
+    }
+
     Item {
         id: listWrapper
 
@@ -108,8 +233,8 @@ Item {
         implicitHeight: list.height
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: search.bottom
-        anchors.topMargin: Tokens.spacing.medium
+        anchors.top: pins.visible ? pins.bottom : modes.bottom
+        anchors.topMargin: Tokens.spacing.large
 
         ContentList {
             id: list
@@ -117,7 +242,7 @@ Item {
             content: root
             screenState: root.screenState
             panels: root.panels
-            maxHeight: root.maxHeight - search.implicitHeight - root.padding * 3
+            maxHeight: Math.max(0, root.maxHeight - search.height - root.modeStripHeight - root.pinnedHeight - root.padding * 2 - Tokens.spacing.large)
             search: search
             padding: root.padding
             rounding: root.rounding

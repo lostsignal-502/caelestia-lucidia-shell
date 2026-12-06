@@ -13,6 +13,7 @@ LazyListView {
     required property Props props
     required property Flickable container
     required property ScreenState screenState
+    required property string appFilter
 
     anchors.left: parent?.left
     anchors.right: parent?.right
@@ -42,7 +43,7 @@ LazyListView {
                 map.set(n.appName, null);
             for (const n of Notifs.list)
                 map.set(n.appName, null);
-            return [...map.keys()];
+            return [...map.keys()].filter(name => !root.appFilter || name === root.appFilter);
         }
     }
 

@@ -70,7 +70,7 @@ Item {
             GlassRect {
                 implicitWidth: 30
                 implicitHeight: 30
-                radius: 15
+                radius: 11
                 glassLevel: root.screenState.launcher ? 2 : 0
                 glassHighlight: root.screenState.launcher
                 color: root.screenState.launcher ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
@@ -86,7 +86,15 @@ Item {
 
                 StateLayer {
                     radius: parent.radius
-                    onClicked: root.screenState.launcher = !root.screenState.launcher
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: event => {
+                        if (event.button === Qt.RightButton && GlobalConfig.sidebar.enabled) {
+                            root.screenState.launcher = false;
+                            root.screenState.openQuickTools(4);
+                        } else if (event.button === Qt.LeftButton) {
+                            root.screenState.launcher = !root.screenState.launcher;
+                        }
+                    }
                 }
             }
 
@@ -117,6 +125,17 @@ Item {
                     pressedColor: "#1FA633"
                     glyphColor: "#004D0A"
                     onClicked: Hypr.dispatch("fullscreen 1")
+                }
+
+                IconButton {
+                    visible: GlobalConfig.sidebar.enabled
+                    implicitWidth: 22
+                    implicitHeight: 22
+                    type: IconButton.Text
+                    icon: "view_quilt"
+                    font: Tokens.font.icon.small
+                    Accessible.name: Tr.tr("Snap layouts")
+                    onClicked: root.screenState.openQuickTools(3)
                 }
 
                 // COSMIC / Hyprland Always-on-Top Window Pin
@@ -203,7 +222,7 @@ Item {
             GlassRect {
                 implicitWidth: wsRow.implicitWidth + 8
                 implicitHeight: 30
-                radius: 15
+                radius: 11
                 glassLevel: 0
                 glassHighlight: false
                 color: Qt.alpha("#000000", Colours.light ? 0.06 : 0.16)
@@ -237,16 +256,16 @@ Item {
                             readonly property bool isActive: root.activeWsId === wsId
                             readonly property bool isOccupied: Hypr.workspaces.values.some(w => w.id === wsId && w.toplevels.values.length > 0)
 
-                            implicitWidth: isActive ? 30 : 22
+                            implicitWidth: isActive ? 34 : 24
                             implicitHeight: 22
 
                             GlassRect {
                                 anchors.fill: parent
                                 radius: 11
                                 glassLevel: wsItem.isActive ? 2 : 0
-                                glassHighlight: wsItem.isActive
+                                glassHighlight: false
                                 color: wsItem.isActive
-                                    ? Qt.alpha(Colours.palette.m3primary, 0.82)
+                                    ? Colours.palette.m3primary
                                     : wsItem.isOccupied
                                         ? Qt.alpha("#ffffff", Colours.light ? 0.22 : 0.09)
                                         : "transparent"
@@ -289,7 +308,7 @@ Item {
             GlassRect {
                 implicitWidth: 30
                 implicitHeight: 30
-                radius: 15
+                radius: 11
                 glassLevel: LucidiaState.workspaceExposeOpen ? 2 : 0
                 glassHighlight: LucidiaState.workspaceExposeOpen
                 color: LucidiaState.workspaceExposeOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
@@ -345,7 +364,7 @@ Item {
 
             // Active Mode Badges (Game Mode / DND)
             Row {
-                visible: RuntimeState.gameMode || PersistentState.doNotDisturb
+                visible: RuntimeState.gameMode || Notifs.quiet
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 4
 
@@ -359,7 +378,7 @@ Item {
                 }
 
                 MaterialIcon {
-                    visible: PersistentState.doNotDisturb
+                    visible: Notifs.quiet
                     anchors.verticalCenter: parent.verticalCenter
                     text: "do_not_disturb_on"
                     color: Colours.palette.m3primary
@@ -437,7 +456,7 @@ Item {
                 }
 
                 StateLayer {
-                    radius: 15
+                    radius: 11
                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                     onClicked: e => {
                         if (e.button === Qt.RightButton) {
@@ -510,7 +529,7 @@ Item {
                 }
 
                 StateLayer {
-                    radius: 15
+                    radius: 11
                     onClicked: root.screenState.dashboard = !root.screenState.dashboard
                 }
             }
@@ -521,7 +540,7 @@ Item {
             GlassRect {
                 implicitWidth: 30
                 implicitHeight: 30
-                radius: 15
+                radius: 11
                 glassLevel: LucidiaState.emojiPickerOpen ? 2 : 0
                 glassHighlight: LucidiaState.emojiPickerOpen
                 color: LucidiaState.emojiPickerOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
@@ -544,7 +563,7 @@ Item {
             GlassRect {
                 implicitWidth: 30
                 implicitHeight: 30
-                radius: 15
+                radius: 11
                 glassLevel: LucidiaState.scratchpadOpen ? 2 : 0
                 glassHighlight: LucidiaState.scratchpadOpen
                 color: LucidiaState.scratchpadOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
@@ -567,7 +586,7 @@ Item {
             GlassRect {
                 implicitWidth: 30
                 implicitHeight: 30
-                radius: 15
+                radius: 11
                 glassLevel: LucidiaState.clipboardOpen ? 2 : 0
                 glassHighlight: LucidiaState.clipboardOpen
                 color: LucidiaState.clipboardOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
@@ -590,7 +609,7 @@ Item {
             GlassRect {
                 implicitWidth: 30
                 implicitHeight: 30
-                radius: 15
+                radius: 11
                 glassLevel: LucidiaState.glassStudioOpen ? 2 : 0
                 glassHighlight: LucidiaState.glassStudioOpen
                 color: LucidiaState.glassStudioOpen ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
@@ -614,7 +633,7 @@ Item {
             GlassRect {
                 implicitWidth: 30
                 implicitHeight: 30
-                radius: 15
+                radius: 11
                 glassLevel: root.screenState.sidebar ? 2 : 0
                 glassHighlight: root.screenState.sidebar
                 color: root.screenState.sidebar ? Qt.alpha(Colours.palette.m3primary, 0.35) : "transparent"
@@ -641,7 +660,12 @@ Item {
 
                 StateLayer {
                     radius: parent.radius
-                    onClicked: root.screenState.sidebar = !root.screenState.sidebar
+                    onClicked: {
+                        const screen = root.screenState;
+                        const wasShowingNotifications = screen.sidebar && screen.sidebarPage === 0;
+                        screen.sidebarPage = 0;
+                        screen.sidebar = !wasShowingNotifications;
+                    }
                 }
             }
 
@@ -649,7 +673,7 @@ Item {
             GlassRect {
                 implicitWidth: 30
                 implicitHeight: 30
-                radius: 15
+                radius: 11
                 glassLevel: root.screenState.session ? 2 : 0
                 glassHighlight: root.screenState.session
                 color: root.screenState.session ? Qt.alpha(Colours.palette.m3error, 0.48) : "transparent"
@@ -666,6 +690,15 @@ Item {
                     radius: parent.radius
                     onClicked: root.screenState.session = !root.screenState.session
                 }
+            }
+            IconButton {
+                implicitWidth: 22
+                implicitHeight: 28
+                icon: "desktop_windows"
+                font: Tokens.font.icon.small
+                type: root.screenState.desktopShown ? IconButton.Tonal : IconButton.Text
+                Accessible.name: root.screenState.desktopShown ? Tr.tr("Return to workspace") : Tr.tr("Show desktop")
+                onClicked: root.screenState.toggleDesktop()
             }
         }
     }

@@ -25,8 +25,9 @@ TextFieldBase {
 
         anchors.fill: parent
         glassLevel: root.activeFocus ? 2 : 1
-        radius: Tokens.rounding.full
-        border.color: Colours.glass.enabled ? (root.activeFocus ? Colours.glass.borderStrong : Colours.glass.border) : "transparent"
+        radius: Tokens.rounding.large
+        border.width: root.activeFocus || Colours.glass.enabled ? 1 : 0
+        border.color: root.activeFocus ? Colours.palette.m3primary : Colours.glass.border
 
         StateLayer {
             id: stateLayer
@@ -45,6 +46,8 @@ TextFieldBase {
         anchors.verticalCenter: parent.verticalCenter
         anchors.leftMargin: root.leftPadding
 
+        width: Math.max(0, parent.width - root.leftPadding - root.rightPadding)
+        elide: Text.ElideRight
         text: root.placeholderText
         color: root.placeholderTextColor
         font: root.font

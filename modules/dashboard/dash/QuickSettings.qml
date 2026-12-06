@@ -38,6 +38,14 @@ ColumnLayout {
 
     spacing: Tokens.spacing.small
 
+    StyledText {
+        Layout.fillWidth: true
+        Layout.topMargin: Tokens.spacing.extraSmall
+        color: Colours.palette.m3onSurfaceVariant
+        font: Tokens.font.label.large
+        text: Tr.tr("Quick settings")
+    }
+
     // === Row 1: Lunaris + LineageOS Modular Quick Settings (Wi-Fi, Caffeine, Power Profile) ===
     RowLayout {
         Layout.fillWidth: true
@@ -80,10 +88,10 @@ ColumnLayout {
 
         QsTile {
             Layout.fillWidth: true
-            icon: PersistentState.doNotDisturb ? "do_not_disturb_on" : "notifications_active"
+            icon: Notifs.quiet ? "do_not_disturb_on" : "notifications_active"
             title: Tr.tr("Silent")
-            subtitle: PersistentState.doNotDisturb ? Tr.tr("DND On") : Tr.tr("Alerts On")
-            active: PersistentState.doNotDisturb
+            subtitle: PersistentState.doNotDisturb ? Tr.tr("DND On") : Notifs.focusQuiet ? Tr.tr("Focus") : Notifs.timedQuiet ? Tr.tr("Paused") : Tr.tr("Alerts On")
+            active: Notifs.quiet
             onClicked: PersistentState.doNotDisturb = !PersistentState.doNotDisturb
         }
 
@@ -131,6 +139,41 @@ ColumnLayout {
             label: `${Math.round((root.primaryMonitor?.brightness ?? 0.5) * 100)}%`
             onMoved: v => root.primaryMonitor?.setBrightness(v)
         }
+    }
+
+    StyledText {
+        Layout.fillWidth: true
+        Layout.topMargin: Tokens.spacing.extraSmall
+        color: Colours.palette.m3onSurfaceVariant
+        font: Tokens.font.label.large
+        text: Tr.tr("Quiet focus")
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.small
+
+        Repeater {
+            model: [15, 25, 50]
+
+            UtilPill {
+                required property int modelData
+
+                Layout.fillWidth: true
+                icon: "timer"
+                label: Tr.tr("%1 min").arg(modelData)
+                active: Notifs.focusQuiet && LucidiaState.focusTotalSeconds === modelData * 60
+                onClicked: LucidiaState.startQuietFocus(modelData)
+            }
+        }
+    }
+
+    StyledText {
+        Layout.fillWidth: true
+        Layout.topMargin: Tokens.spacing.extraSmall
+        color: Colours.palette.m3onSurfaceVariant
+        font: Tokens.font.label.large
+        text: Tr.tr("Desktop tools")
     }
 
     // === AxionAOSP + DescartesOS Utility & Live Liquid Glass Preset Strip ===
@@ -307,7 +350,7 @@ ColumnLayout {
         signal clicked
 
         implicitHeight: 56
-        radius: height / 2
+        radius: Tokens.rounding.large
         glassLevel: active ? 2 : 1
         color: active ? Qt.alpha(Colours.palette.m3primary, 0.34) : Colours.glass.cardSurface
         border.color: active ? Colours.glass.borderStrong : Colours.glass.borderSubtle

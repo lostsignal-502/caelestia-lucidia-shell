@@ -57,7 +57,7 @@ RowLayout {
         GlassRect {
             Layout.fillWidth: true
             implicitHeight: heroRow.implicitHeight + Tokens.padding.large * 2
-            radius: Tokens.rounding.extraLarge
+            radius: Tokens.rounding.large
             glassLevel: 1
 
             RowLayout {
@@ -127,7 +127,7 @@ RowLayout {
                     StyledText {
                         Layout.fillWidth: true
                         text: `${SysInfo.wm} · up ${SysInfo.uptimeShort}`
-                        color: Qt.alpha(Colours.palette.m3onSurface, 0.65)
+                        color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.body.small
                         elide: Text.ElideRight
                     }
@@ -149,7 +149,7 @@ RowLayout {
                         Layout.alignment: Qt.AlignRight
                         text: Time.format(Units.twelveHourClock ? "hh:mm AP" : "HH:mm")
                         color: Colours.palette.m3onSurface
-                        font: Tokens.font.headline.small
+                        font: Tokens.font.headline.medium
                     }
 
                     Row {
@@ -194,7 +194,7 @@ RowLayout {
         GlassRect {
             Layout.fillWidth: true
             implicitHeight: mediaCol.implicitHeight + Tokens.padding.large * 1.6
-            radius: Tokens.rounding.extraLarge
+            radius: Tokens.rounding.large
             glassLevel: 1
 
             ColumnLayout {
@@ -309,7 +309,7 @@ RowLayout {
         GlassRect {
             Layout.fillWidth: true
             implicitHeight: teleRow.implicitHeight + Tokens.padding.medium * 2
-            radius: Tokens.rounding.extraLarge
+            radius: Tokens.rounding.large
             glassLevel: 1
 
             RowLayout {
@@ -350,7 +350,7 @@ RowLayout {
             visible: LucidiaState.topApps.length > 0
             Layout.fillWidth: true
             implicitHeight: stCol.implicitHeight + Tokens.padding.medium * 1.8
-            radius: Tokens.rounding.extraLarge
+            radius: Tokens.rounding.large
             glassLevel: 1
 
             ColumnLayout {
@@ -400,7 +400,7 @@ RowLayout {
 
                             StyledText {
                                 text: LucidiaState.formatDuration(stRow.modelData.seconds)
-                                color: Qt.alpha(Colours.palette.m3onSurface, 0.65)
+                                color: Colours.palette.m3onSurfaceVariant
                                 font: Tokens.font.mono.small
                             }
                         }
@@ -430,7 +430,7 @@ RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             implicitHeight: calendar.implicitHeight
-            radius: Tokens.rounding.extraLarge
+            radius: Tokens.rounding.large
             glassLevel: 1
 
             Calendar {
@@ -497,7 +497,7 @@ RowLayout {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: tring.label
-            color: Qt.alpha(Colours.palette.m3onSurface, 0.65)
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
         }
     }

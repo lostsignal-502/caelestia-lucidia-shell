@@ -15,6 +15,34 @@ Item {
 
     property var entries: []
     property string filterText: ""
+    property bool confirmClear
+
+    function removeEntry(rawLine: string): void {
+        if (deleteProc.running || wipeProc.running)
+            return;
+
+        deleteProc.command = ["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "_", rawLine];
+        deleteProc.running = true;
+    }
+
+    Process {
+        id: deleteProc
+
+        onExited: exitCode => {
+            if (exitCode === 0)
+                root.reload();
+        }
+    }
+
+    Process {
+        id: wipeProc
+
+        command: ["cliphist", "wipe"]
+        onExited: exitCode => {
+            if (exitCode === 0)
+                root.reload();
+        }
+    }
 
     readonly property var filteredEntries: {
         const q = filterText.trim().toLowerCase();
@@ -35,8 +63,10 @@ Item {
     }
 
     function clearHistory(): void {
-        Quickshell.execDetached(["cliphist", "wipe"]);
-        entries = [];
+        if (deleteProc.running || wipeProc.running)
+            return;
+        confirmClear = false;
+        wipeProc.running = true;
     }
 
     implicitWidth: 400
@@ -44,6 +74,7 @@ Item {
 
     Component.onCompleted: reload()
     onVisibleChanged: {
+        confirmClear = false;
         if (visible)
             reload();
     }
@@ -82,14 +113,6 @@ Item {
                 onClicked: LucidiaState.clipboardOpen = false
             }
 
-            MacCloseButton {
-                buttonSize: 13
-                baseColor: "#FEBC2E"
-                pressedColor: "#D89E24"
-                glyphColor: "#5C3D00"
-                onClicked: root.clearHistory()
-            }
-
             StyledText {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
@@ -98,9 +121,34 @@ Item {
                 font: Tokens.font.title.small
             }
 
-            Item {
-                implicitWidth: 32
-                implicitHeight: 1
+            IconButton {
+                icon: "delete_sweep"
+                type: IconButton.Text
+                disabled: root.entries.length === 0 || wipeProc.running
+                Accessible.name: Tr.tr("Clear clipboard history")
+                onClicked: root.confirmClear = !root.confirmClear
+            }
+        }
+
+        RowLayout {
+            visible: root.confirmClear
+            Layout.fillWidth: true
+
+            StyledText {
+                Layout.fillWidth: true
+                text: Tr.tr("Clear all copied items?")
+            }
+
+            TextButton {
+                text: Tr.tr("Cancel")
+                type: TextButton.Text
+                onClicked: root.confirmClear = false
+            }
+
+            TextButton {
+                text: Tr.tr("Clear")
+                type: TextButton.Tonal
+                onClicked: root.clearHistory()
             }
         }
 
@@ -110,7 +158,18 @@ Item {
             topPadding: 8
             bottomPadding: 8
             placeholderText: Tr.tr("Filter clipboard history...")
-            onTextChanged: root.filterText = text
+            onTextChanged: {
+                root.filterText = text;
+                history.currentIndex = 0;
+            }
+            Keys.onDownPressed: history.incrementCurrentIndex()
+            Keys.onUpPressed: history.decrementCurrentIndex()
+            Keys.onEscapePressed: LucidiaState.clipboardOpen = false
+            onAccepted: {
+                if (history.currentItem)
+                    root.copyEntry(history.currentItem.modelData.raw);
+            }
+            Component.onCompleted: forceActiveFocus()
         }
 
         // Empty state
@@ -126,6 +185,8 @@ Item {
 
         // Scrollable Liquid Glass History List
         ListView {
+            id: history
+
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(320, contentHeight)
             clip: true
@@ -140,7 +201,12 @@ Item {
                 width: ListView.view.width
                 implicitHeight: 38
                 radius: 19
-                glassLevel: 1
+                glassLevel: ListView.isCurrentItem ? 2 : 1
+
+                StateLayer {
+                    radius: parent.radius
+                    onClicked: root.copyEntry(clipItem.modelData.raw)
+                }
 
                 RowLayout {
                     anchors.fill: parent
@@ -161,11 +227,14 @@ Item {
                         font: Tokens.font.body.small
                         elide: Text.ElideRight
                     }
-                }
 
-                StateLayer {
-                    radius: parent.radius
-                    onClicked: root.copyEntry(clipItem.modelData.raw)
+                    IconButton {
+                        icon: "close"
+                        type: IconButton.Text
+                        disabled: deleteProc.running || wipeProc.running
+                        Accessible.name: Tr.tr("Remove clipboard item")
+                        onClicked: root.removeEntry(clipItem.modelData.raw)
+                    }
                 }
             }
         }

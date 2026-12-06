@@ -25,7 +25,7 @@ Item {
         id: track
 
         anchors.fill: parent
-        radius: Tokens.rounding.full
+        radius: Tokens.rounding.medium
         glassLevel: 0
         glassHighlight: false
 
@@ -39,10 +39,10 @@ Item {
             y: Tokens.padding.extraSmall
             width: Math.max(0, segWidth)
             height: track.height - Tokens.padding.extraSmall * 2
-            radius: Tokens.rounding.full
-            glassLevel: 2
-            color: Colours.glass.enabled ? Qt.alpha("#ffffff", Colours.light ? 0.45 : 0.16) : Colours.palette.m3primaryContainer
-            border.color: Colours.glass.borderStrong
+            radius: Tokens.rounding.medium
+            glassHighlight: false
+            color: Colours.palette.m3primaryContainer
+            border.width: 0
 
             Behavior on x {
                 Anim {
@@ -133,7 +133,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 implicitHeight: parent.height + Tokens.padding.small
 
-                radius: Tokens.rounding.full
+                radius: Tokens.rounding.medium
                 color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurface
                 onClicked: root.screenState.dashboardTab = tab.TabBar.index
             }
@@ -145,7 +145,7 @@ Item {
                 anchors.bottom: label.top
 
                 text: tab.iconName
-                color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                color: tab.current ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
                 fill: tab.current ? 1 : 0
                 fontStyle: Tokens.font.icon.medium
 
@@ -163,7 +163,7 @@ Item {
                 anchors.bottom: parent.bottom
 
                 text: tab.text
-                color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                color: tab.current ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
             }
         }
     }

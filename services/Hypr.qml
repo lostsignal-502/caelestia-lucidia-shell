@@ -44,6 +44,106 @@ Singleton {
         Hyprland.dispatch(request);
     }
 
+    function windowSelector(window: HyprlandToplevel): string {
+        const address = window?.address?.replace(/^0x/, "") ?? "";
+        return /^[0-9a-f]+$/i.test(address) ? `address:0x${address}` : "";
+    }
+
+    function focusWindow(window: HyprlandToplevel): void {
+        const target = windowSelector(window);
+        if (target)
+            dispatch(usingLua ? `hl.dsp.focus({ window = "${target}" })` : `focuswindow ${target}`);
+    }
+
+    function nextFreeWorkspace(): int {
+        const occupied = new Set(workspaces.values.map(workspace => workspace.id));
+        let id = 1;
+        while (occupied.has(id))
+            id++;
+        return id;
+    }
+
+    function moveWindowToWorkspace(window: HyprlandToplevel, destination: int): void {
+        const target = windowSelector(window);
+        const ipc = window?.lastIpcObject;
+        if (!target || destination < 1 || !ipc?.mapped || ipc.pinned || window.workspace?.id === destination)
+            return;
+
+        if (usingLua)
+            dispatch(`hl.dsp.window.move({ window = "${target}", workspace = "${destination}", follow = false })`);
+        else
+            dispatch(`movetoworkspacesilent ${destination},${target}`);
+    }
+
+    function closeWindow(window: HyprlandToplevel): void {
+        const target = windowSelector(window);
+        if (target)
+            dispatch(usingLua ? `hl.dsp.window.close({ window = "${target}" })` : `closewindow ${target}`);
+    }
+
+    function returnWindowToTiling(window: HyprlandToplevel): void {
+        const target = windowSelector(window);
+        if (target && window.lastIpcObject?.floating && !window.lastIpcObject?.pinned)
+            dispatch(usingLua ? `hl.dsp.window.float({ window = "${target}", action = "unset" })` : `settiled ${target}`);
+    }
+
+    function snapWindow(window: HyprlandToplevel, zone: string): void {
+        const target = windowSelector(window);
+        const ipc = window?.lastIpcObject;
+        const monitor = monitors.values.find(m => m.id === ipc?.monitor)?.lastIpcObject;
+        const zones = {
+            left: [0, 0, 0.5, 1],
+            right: [0.5, 0, 1, 1],
+            "top-left": [0, 0, 0.5, 0.5],
+            "top-right": [0.5, 0, 1, 0.5],
+            "bottom-left": [0, 0.5, 0.5, 1],
+            "bottom-right": [0.5, 0.5, 1, 1],
+            wide: [0, 0, 2 / 3, 1],
+            narrow: [2 / 3, 0, 1, 1]
+        };
+        const box = Object.prototype.hasOwnProperty.call(zones, zone) ? zones[zone] : null;
+        if (!target || !ipc?.mapped || !monitor?.scale || !box || ipc.grouped?.length > 1)
+            return;
+
+        const [left, top, right, bottom] = monitor.reserved ?? [0, 0, 0, 0];
+        const rotated = monitor.transform % 2 === 1;
+        const usableWidth = (rotated ? monitor.height : monitor.width) / monitor.scale - left - right;
+        const usableHeight = (rotated ? monitor.width : monitor.height) / monitor.scale - top - bottom;
+        const inset = 5;
+        const x = Math.round(monitor.x + left + usableWidth * box[0]) + inset;
+        const y = Math.round(monitor.y + top + usableHeight * box[1]) + inset;
+        const width = Math.round(usableWidth * (box[2] - box[0])) - inset * 2;
+        const height = Math.round(usableHeight * (box[3] - box[1])) - inset * 2;
+        if (width <= 0 || height <= 0)
+            return;
+
+        if (usingLua) {
+            const commands = [
+                `hl.dispatch(hl.dsp.window.fullscreen_state({window = "${target}", internal = 0, client = 0, action = "set"}))`,
+                `hl.dispatch(hl.dsp.window.float({window = "${target}", action = "set"}))`,
+                `hl.dispatch(hl.dsp.window.resize({window = "${target}", x = ${width}, y = ${height}, relative = false}))`,
+                `hl.dispatch(hl.dsp.window.move({window = "${target}", x = ${x}, y = ${y}, relative = false}))`
+            ];
+            Quickshell.execDetached(["hyprctl", "eval", commands.join("; ")]);
+        } else {
+            const commands = [];
+            if (ipc.fullscreen > 0)
+                return;
+            if (!ipc.floating)
+                commands.push(`dispatch setfloating ${target}`);
+            commands.push(`dispatch resizewindowpixel exact ${width} ${height},${target}`);
+            commands.push(`dispatch movewindowpixel exact ${x} ${y},${target}`);
+            Quickshell.execDetached(["hyprctl", "--batch", commands.join(" ; ")]);
+        }
+    }
+
+    function focusDesktopWorkspace(selector: string): void {
+        if (usingLua)
+            dispatch(`hl.dsp.focus({ workspace = ${JSON.stringify(selector)}, on_current_monitor = true })`);
+        else
+            dispatch(`focusworkspaceoncurrentmonitor ${selector}`);
+    }
+
     function focusWorkspace(ws: var): void {
         dispatch(usingLua ? `hl.dsp.focus({ workspace = "${ws}" })` : `workspace ${ws}`);
     }

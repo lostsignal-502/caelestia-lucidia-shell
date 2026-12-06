@@ -41,7 +41,7 @@ Item {
         y: -root.calcTopOff(minuteMetrics)
 
         text: Time.minuteStr
-        color: Colours.palette.m3secondary
+        color: Colours.palette.m3onSurface
         font: Tokens.font.headline.builders.large.scale((Units.twelveHourClock ? 3.8 : 7) * root.centerScale).width(30).build()
 
         TextMetrics {
@@ -60,8 +60,8 @@ Item {
         active: Units.twelveHourClock
         asynchronous: true
 
-        sourceComponent: StyledRect {
-            color: Colours.tPalette.m3surfaceContainerHigh
+        sourceComponent: GlassRect {
+            glassLevel: 2
             radius: Tokens.rounding.large
 
             implicitWidth: minuteMetrics.tightBoundingRect.width

@@ -40,6 +40,7 @@ Singleton {
     // Built-in Pomodoro Focus Timer & Stopwatch (rendered live inside Dynamic Island!)
     property bool focusVisible: false
     property bool focusRunning: false
+    property bool focusSilencesNotifications: false
     property bool stopwatchMode: false
     property int focusTotalSeconds: 1500
     property int focusRemainingSeconds: 1500
@@ -128,7 +129,13 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", "HEX=$(hyprpicker -a); [ -n \"$HEX\" ] && notify-send -a Lucidia 'Color Picked' \"Copied $HEX to clipboard\""]);
     }
 
+    function startQuietFocus(minutes: int): void {
+        startFocus(minutes);
+        focusSilencesNotifications = true;
+    }
+
     function startFocus(minutes: int): void {
+        focusSilencesNotifications = false;
         stopwatchMode = false;
         focusTotalSeconds = Math.max(60, minutes * 60);
         focusRemainingSeconds = focusTotalSeconds;
@@ -137,6 +144,7 @@ Singleton {
     }
 
     function startStopwatch(): void {
+        focusSilencesNotifications = false;
         stopwatchMode = true;
         focusRemainingSeconds = 0;
         focusTotalSeconds = 0;
@@ -162,6 +170,7 @@ Singleton {
     }
 
     function stopFocus(): void {
+        focusSilencesNotifications = false;
         focusRunning = false;
         focusVisible = false;
         stopwatchMode = false;

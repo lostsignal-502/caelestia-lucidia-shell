@@ -8,6 +8,8 @@ StyledRect {
     property int glassLevel: 1
     property bool glassHighlight: glassLevel >= 2
 
+    radius: glassLevel >= 2 ? 12 : 16
+
     color: {
         if (!Colours.glass.enabled)
             return Colours.tPalette.m3surfaceContainer;
@@ -35,10 +37,10 @@ StyledRect {
         gradient: Gradient {
             GradientStop {
                 position: 0.0
-                color: Qt.alpha("#ffffff", Colours.light ? 0.24 : 0.10)
+                color: Colours.glass.highlight
             }
             GradientStop {
-                position: 0.28
+                position: 0.18
                 color: "transparent"
             }
             GradientStop {

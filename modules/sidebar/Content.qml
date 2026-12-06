@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
 import qs.components
+import qs.components.controls
 import qs.services
 
 Item {
@@ -17,11 +18,10 @@ Item {
         anchors.fill: parent
         spacing: Tokens.spacing.medium
 
-        // Sculpted macOS Liquid Glass Sidebar Header with traffic-light controls
         GlassRect {
             Layout.fillWidth: true
             implicitHeight: headerRow.implicitHeight + Tokens.padding.medium * 2
-            radius: Tokens.rounding.full
+            radius: Tokens.rounding.large
             glassLevel: 2
 
             RowLayout {
@@ -32,35 +32,55 @@ Item {
                 anchors.rightMargin: Tokens.padding.large
                 spacing: Tokens.spacing.small
 
-                // macOS Traffic-Light Controls (Red = close sidebar, Amber = clear notifications)
-                MacCloseButton {
-                    buttonSize: 14
-                    onClicked: root.screenState.sidebar = false
-                }
-
-                MacCloseButton {
-                    buttonSize: 14
-                    baseColor: "#FEBC2E"
-                    pressedColor: "#D89E24"
-                    glyphColor: "#5C3D00"
-                    onClicked: {
-                        for (const n of Notifs.list.slice())
-                            n.close();
-                    }
-                }
-
                 StyledText {
                     Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Tr.tr("Notifications")
+                    text: root.screenState.sidebarPage === 0 ? Tr.tr("Notifications") : root.screenState.quickToolsPage === 4 ? Tr.tr("Quick links") : Tr.tr("Quick tools")
                     color: Colours.palette.m3onSurface
                     font: Tokens.font.title.small
                 }
 
-                // Visual balance spacer matching the traffic lights
-                Item {
-                    implicitWidth: 36
-                    implicitHeight: 1
+                IconButton {
+                    icon: root.screenState.sidebarPage === 0 ? "widgets" : "notifications"
+                    type: IconButton.Text
+                    Accessible.name: root.screenState.sidebarPage === 0 ? Tr.tr("Show quick tools") : Tr.tr("Show notifications")
+                    onClicked: {
+                        if (root.screenState.sidebarPage === 0)
+                            root.screenState.openQuickTools(0);
+                        else
+                            root.screenState.sidebarPage = 0;
+                    }
+                }
+
+                IconButton {
+                    visible: root.screenState.sidebarPage === 0
+                    icon: Notifs.timedQuiet ? "notifications_paused" : "snooze"
+                    type: Notifs.timedQuiet ? IconButton.Tonal : IconButton.Text
+                    Accessible.name: Notifs.timedQuiet ? Tr.tr("End notification pause") : Tr.tr("Pause notification popups for 30 minutes")
+                    onClicked: {
+                        if (Notifs.timedQuiet)
+                            Notifs.resumePopups();
+                        else
+                            Notifs.pausePopups();
+                    }
+                }
+
+                IconButton {
+                    visible: root.screenState.sidebarPage === 0
+                    icon: "clear_all"
+                    type: IconButton.Text
+                    Accessible.name: Tr.tr("Clear all notifications")
+                    enabled: Notifs.notClosed.length > 0
+                    onClicked: {
+                        for (const notification of Notifs.notClosed.slice())
+                            notification.close();
+                    }
+                }
+
+                IconButton {
+                    icon: "close"
+                    type: IconButton.Text
+                    Accessible.name: Tr.tr("Close notifications")
+                    onClicked: root.screenState.sidebar = false
                 }
             }
         }
@@ -73,7 +93,14 @@ Item {
             radius: Tokens.rounding.extraLarge
             glassLevel: 1
 
+            QuickTools {
+                anchors.fill: parent
+                visible: root.screenState.sidebarPage === 1
+                screenState: root.screenState
+            }
+
             NotifDock {
+                visible: root.screenState.sidebarPage === 0
                 objectName: "sidebarNotifications"
 
                 props: root.props

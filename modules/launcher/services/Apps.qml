@@ -1,12 +1,37 @@
 pragma Singleton
 
 import Quickshell
+import QtCore
 import Caelestia.Config
 import Caelestia.Models
 import qs.utils
 
 Searcher {
     id: root
+
+    readonly property var pinnedApps: launcherSettings.pinnedIds.map(id => list.find(app => app.entry.id === id)?.entry).filter(entry => !!entry)
+
+    function isPinned(id: string): bool {
+        return launcherSettings.pinnedIds.includes(id);
+    }
+
+    function togglePin(id: string): void {
+        if (isPinned(id))
+            launcherSettings.pinnedIds = launcherSettings.pinnedIds.filter(entryId => entryId !== id);
+        else if (launcherSettings.pinnedIds.length < 8)
+            launcherSettings.pinnedIds = [...launcherSettings.pinnedIds, id];
+        launcherSettings.sync();
+    }
+
+    readonly property bool pinsFull: launcherSettings.pinnedIds.length >= 8
+
+    Settings {
+        id: launcherSettings
+
+        location: "file://" + Paths.state + "/lucidia-tools.ini"
+        category: "Launcher"
+        property list<string> pinnedIds: []
+    }
 
     function launch(entry: DesktopEntry): void {
         appDb.incrementFrequency(entry.id);
