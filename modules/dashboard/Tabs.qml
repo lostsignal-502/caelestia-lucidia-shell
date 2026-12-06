@@ -20,28 +20,28 @@ Item {
 
     implicitHeight: bar.implicitHeight + Tokens.padding.small * 2
 
-    // Recessed Liquid Glass Segmented Control Track (macOS Tahoe / iOS 26 style)
     GlassRect {
         id: track
 
         anchors.fill: parent
+        color: "transparent"
+        border.width: 0
         radius: Tokens.rounding.medium
         glassLevel: 0
         glassHighlight: false
 
-        // Sliding illuminated Liquid Glass active tab pill
         GlassRect {
             id: indicator
 
             readonly property real segWidth: bar.count > 0 ? (track.width - Tokens.padding.extraSmall * 2) / bar.count : 0
 
             x: Tokens.padding.extraSmall + segWidth * bar.currentIndex
-            y: Tokens.padding.extraSmall
+            y: track.height - height
             width: Math.max(0, segWidth)
-            height: track.height - Tokens.padding.extraSmall * 2
+            height: 2
             radius: Tokens.rounding.medium
             glassHighlight: false
-            color: Colours.palette.m3primaryContainer
+            color: Colours.palette.m3primary
             border.width: 0
 
             Behavior on x {
@@ -116,8 +116,8 @@ Item {
                     root.screenState.dashboardTab = Math.max(root.screenState.dashboardTab - 1, 0);
             }
 
-            implicitWidth: Math.max(icon.width, label.width)
-            implicitHeight: icon.height + label.height
+            implicitWidth: tabLabel.implicitWidth
+            implicitHeight: 38
 
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
@@ -138,32 +138,25 @@ Item {
                 onClicked: root.screenState.dashboardTab = tab.TabBar.index
             }
 
-            MaterialIcon {
-                id: icon
+            Row {
+                id: tabLabel
 
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: label.top
+                anchors.centerIn: parent
+                spacing: Tokens.spacing.small
 
-                text: tab.iconName
-                color: tab.current ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
-                fill: tab.current ? 1 : 0
-                fontStyle: Tokens.font.icon.medium
-
-                Behavior on fill {
-                    Anim {
-                        type: Anim.DefaultEffects
-                    }
+                MaterialIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: tab.iconName
+                    color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                    fontStyle: Tokens.font.icon.small
                 }
-            }
 
-            StyledText {
-                id: label
-
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-
-                text: tab.text
-                color: tab.current ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: tab.text
+                    color: tab.current ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.label.large
+                }
             }
         }
     }

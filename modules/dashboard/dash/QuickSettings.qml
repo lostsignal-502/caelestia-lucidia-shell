@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Services.UPower
 import Caelestia.Config
@@ -15,7 +16,15 @@ import qs.utils
 ColumnLayout {
     id: root
 
-    readonly property var primaryMonitor: Brightness.monitors.length > 0 ? Brightness.monitors[0] : null
+    required property ScreenState screenState
+
+    property bool outputsExpanded
+
+    readonly property var display: Brightness.getMonitorForScreen(screenState.modelData)
+    readonly property var audioOutputs: Audio.sinks.map(sink => ({
+        node: sink,
+        name: sink.description || sink.name
+    }))
     readonly property string powerProfileLabel: {
         switch (PowerProfiles.profile) {
         case PowerProfile.PowerSaver:
@@ -36,7 +45,126 @@ ColumnLayout {
             PowerProfiles.profile = PowerProfile.PowerSaver;
     }
 
-    spacing: Tokens.spacing.small
+    spacing: Tokens.spacing.medium
+
+    GlassRect {
+        Layout.fillWidth: true
+        implicitHeight: deviceControls.implicitHeight + Tokens.padding.medium * 2
+        radius: Tokens.rounding.large
+        glassLevel: 1
+        color: Colours.palette.m3surfaceContainer
+
+        GridLayout {
+            id: deviceControls
+
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.medium
+            columns: 2
+            uniformCellWidths: true
+            rowSpacing: Tokens.spacing.small
+            columnSpacing: Tokens.spacing.medium
+
+            QsSlider {
+                Layout.fillWidth: true
+                title: Tr.tr("Volume")
+                icon: Icons.getVolumeIcon(Audio.volume, Audio.muted)
+                iconActionAvailable: !!Audio.sink?.audio
+                iconActionName: Audio.muted ? Tr.tr("Unmute output") : Tr.tr("Mute output")
+                value: Math.min(1, Audio.volume)
+                label: `${Math.round(Audio.volume * 100)}%`
+                enabled: !!Audio.sink?.audio
+                onMoved: v => Audio.setVolume(v)
+                onIconClicked: {
+                    if (Audio.sink?.audio)
+                        Audio.sink.audio.muted = !Audio.sink.audio.muted;
+                }
+            }
+
+            QsSlider {
+                Layout.fillWidth: true
+                visible: !!root.display
+                title: Tr.tr("Brightness")
+                icon: "brightness_6"
+                value: Number.isFinite(root.display?.brightness) ? root.display.brightness : 0
+                label: `${Math.round(value * 100)}%`
+                onMoved: v => root.display?.setBrightness(v)
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.columnSpan: 2
+                Layout.topMargin: Tokens.spacing.extraSmall
+                visible: root.audioOutputs.length > 0
+                implicitHeight: 1
+                color: Colours.glass.borderSubtle
+            }
+
+            GlassRect {
+                id: outputRow
+
+                Layout.fillWidth: true
+                Layout.columnSpan: 2
+                visible: root.audioOutputs.length > 0 || !!Audio.sink
+                implicitHeight: 40
+                radius: Tokens.rounding.small
+                color: "transparent"
+                border.width: 0
+
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: Tokens.spacing.small
+
+                    MaterialIcon {
+                        text: "speaker"
+                        color: Colours.palette.m3onSurfaceVariant
+                        fontStyle: Tokens.font.icon.small
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Audio.sink?.description || Audio.sink?.name || Tr.tr("Audio output")
+                        elide: Text.ElideRight
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.body.small
+                    }
+
+                    IconButton {
+                        icon: root.outputsExpanded ? "expand_less" : "expand_more"
+                        type: IconButton.Text
+                        disabled: root.audioOutputs.length === 0
+                        Accessible.name: Tr.tr("Choose audio output")
+                        onClicked: root.outputsExpanded = !root.outputsExpanded
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.columnSpan: 2
+                visible: root.outputsExpanded && root.audioOutputs.length > 0
+                spacing: Tokens.spacing.extraSmall
+
+                Repeater {
+                    model: root.outputsExpanded ? root.audioOutputs : []
+
+                    IconTextButton {
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        label.elide: Text.ElideRight
+                        label.Layout.maximumWidth: Math.max(0, width - 56)
+                        icon: modelData.node === Audio.sink ? "check" : "speaker"
+                        text: modelData.name
+                        type: modelData.node === Audio.sink ? IconTextButton.Tonal : IconTextButton.Text
+                        onClicked: {
+                            Audio.setAudioSink(modelData.node);
+                            root.outputsExpanded = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     StyledText {
         Layout.fillWidth: true
@@ -114,70 +242,86 @@ ColumnLayout {
         }
     }
 
-    // === Lunaris / iOS Control Center Liquid Glass Sliders (Volume + Brightness) ===
-    RowLayout {
+    GlassRect {
         Layout.fillWidth: true
-        spacing: Tokens.spacing.small
+        implicitHeight: focusControls.implicitHeight + Tokens.padding.medium * 2
+        radius: Tokens.rounding.large
+        glassLevel: 1
 
-        QsSlider {
-            Layout.fillWidth: true
-            icon: Icons.getVolumeIcon(Audio.volume, Audio.muted)
-            value: Math.min(1, Audio.volume)
-            label: `${Math.round(Audio.volume * 100)}%`
-            onMoved: v => Audio.setVolume(v)
-            onIconClicked: {
-                if (Audio.sink?.audio)
-                    Audio.sink.audio.muted = !Audio.sink.audio.muted;
-            }
-        }
+        ColumnLayout {
+            id: focusControls
 
-        QsSlider {
-            Layout.fillWidth: true
-            visible: !!root.primaryMonitor
-            icon: "brightness_6"
-            value: root.primaryMonitor?.brightness ?? 0.5
-            label: `${Math.round((root.primaryMonitor?.brightness ?? 0.5) * 100)}%`
-            onMoved: v => root.primaryMonitor?.setBrightness(v)
-        }
-    }
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.medium
+            spacing: Tokens.spacing.small
 
-    StyledText {
-        Layout.fillWidth: true
-        Layout.topMargin: Tokens.spacing.extraSmall
-        color: Colours.palette.m3onSurfaceVariant
-        font: Tokens.font.label.large
-        text: Tr.tr("Quiet focus")
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: Tokens.spacing.small
-
-        Repeater {
-            model: [15, 25, 50]
-
-            UtilPill {
-                required property int modelData
-
+            RowLayout {
                 Layout.fillWidth: true
-                icon: "timer"
-                label: Tr.tr("%1 min").arg(modelData)
-                active: Notifs.focusQuiet && LucidiaState.focusTotalSeconds === modelData * 60
-                onClicked: LucidiaState.startQuietFocus(modelData)
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: LucidiaState.stopwatchMode ? Tr.tr("Stopwatch") : Tr.tr("Quiet focus")
+                    color: Colours.palette.m3onSurface
+                    font: Tokens.font.label.large
+                }
+
+                StyledText {
+                    visible: LucidiaState.focusVisible
+                    text: LucidiaState.formatTimer(LucidiaState.focusRemainingSeconds)
+                    color: Colours.palette.m3primary
+                    font: Tokens.font.mono.small
+                }
+
+                IconButton {
+                    visible: LucidiaState.focusVisible && (LucidiaState.stopwatchMode || LucidiaState.focusRemainingSeconds > 0)
+                    icon: LucidiaState.focusRunning ? "pause" : "play_arrow"
+                    type: IconButton.Text
+                    Accessible.name: LucidiaState.focusRunning ? Tr.tr("Pause timer") : Tr.tr("Resume timer")
+                    onClicked: LucidiaState.toggleFocusPause()
+                }
+
+                IconButton {
+                    visible: LucidiaState.focusVisible
+                    icon: "stop"
+                    type: IconButton.Text
+                    Accessible.name: Tr.tr("End timer")
+                    onClicked: LucidiaState.stopFocus()
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Tokens.spacing.small
+                visible: !LucidiaState.focusVisible
+
+                Repeater {
+                    model: [15, 25, 50]
+
+                    UtilPill {
+                        required property int modelData
+
+                        Layout.fillWidth: true
+                        icon: "timer"
+                        label: Tr.tr("%1 min").arg(modelData)
+                        active: false
+                        onClicked: LucidiaState.startQuietFocus(modelData)
+                    }
+                }
             }
         }
     }
 
-    StyledText {
+    IconTextButton {
         Layout.fillWidth: true
-        Layout.topMargin: Tokens.spacing.extraSmall
-        color: Colours.palette.m3onSurfaceVariant
-        font: Tokens.font.label.large
+        icon: root.screenState.desktopToolsExpanded ? "expand_less" : "expand_more"
         text: Tr.tr("Desktop tools")
+        type: IconTextButton.Text
+        onClicked: root.screenState.desktopToolsExpanded = !root.screenState.desktopToolsExpanded
     }
 
     // === AxionAOSP + DescartesOS Utility & Live Liquid Glass Preset Strip ===
     RowLayout {
+        visible: root.screenState.desktopToolsExpanded
         Layout.fillWidth: true
         spacing: Tokens.spacing.small
 
@@ -222,6 +366,7 @@ ColumnLayout {
 
     // === Power Tools Row (Color Picker, Wallpaper Shuffle, Translucent Glass Windows, Stopwatch) ===
     RowLayout {
+        visible: root.screenState.desktopToolsExpanded
         Layout.fillWidth: true
         spacing: Tokens.spacing.small
 
@@ -261,6 +406,7 @@ ColumnLayout {
 
     // === COSMIC / Noctalia Row (Hyprland Layout, Window Gaps, Emoji Picker, Desktop Widgets) ===
     RowLayout {
+        visible: root.screenState.desktopToolsExpanded
         Layout.fillWidth: true
         spacing: Tokens.spacing.small
 
@@ -308,10 +454,11 @@ ColumnLayout {
         signal clicked
 
         implicitHeight: 34
-        radius: Tokens.rounding.full
+        radius: Tokens.rounding.medium
         glassLevel: active ? 2 : 1
-        color: active ? Qt.alpha(accentColor, 0.32) : Colours.glass.cardSurface
-        border.color: active ? Qt.alpha(accentColor, 0.65) : Colours.glass.borderSubtle
+        color: active ? Qt.alpha(accentColor, 0.18) : Colours.palette.m3surfaceContainerHigh
+        glassHighlight: false
+        border.width: 0
 
         Row {
             anchors.centerIn: parent
@@ -352,8 +499,9 @@ ColumnLayout {
         implicitHeight: 56
         radius: Tokens.rounding.large
         glassLevel: active ? 2 : 1
-        color: active ? Qt.alpha(Colours.palette.m3primary, 0.34) : Colours.glass.cardSurface
-        border.color: active ? Colours.glass.borderStrong : Colours.glass.borderSubtle
+        color: active ? Colours.palette.m3secondaryContainer : Colours.palette.m3surfaceContainer
+        glassHighlight: false
+        border.width: 0
         scale: tileState.pressed ? 0.96 : 1.0
 
         Behavior on scale {
@@ -368,20 +516,13 @@ ColumnLayout {
             anchors.rightMargin: Tokens.padding.medium
             spacing: Tokens.spacing.small
 
-            GlassRect {
-                implicitWidth: 34
-                implicitHeight: 34
-                radius: Tokens.rounding.full
-                glassLevel: tile.active ? 2 : 0
-                color: tile.active ? Qt.alpha(Colours.palette.m3primary, 0.85) : Qt.alpha("#ffffff", Colours.light ? 0.22 : 0.08)
-
-                MaterialIcon {
-                    anchors.centerIn: parent
-                    text: tile.icon
-                    color: tile.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
-                    fontStyle: Tokens.font.icon.medium
-                    fill: tile.active ? 1 : 0
-                }
+            MaterialIcon {
+                Layout.preferredWidth: 26
+                horizontalAlignment: Text.AlignHCenter
+                text: tile.icon
+                color: tile.active ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                fontStyle: Tokens.font.icon.medium
+                fill: tile.active ? 1 : 0
             }
 
             ColumnLayout {
@@ -391,7 +532,7 @@ ColumnLayout {
                 StyledText {
                     Layout.fillWidth: true
                     text: tile.title
-                    color: Colours.palette.m3onSurface
+                    color: tile.active ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
                     font: Tokens.font.label.large
                     elide: Text.ElideRight
                 }
@@ -399,7 +540,7 @@ ColumnLayout {
                 StyledText {
                     Layout.fillWidth: true
                     text: tile.subtitle
-                    color: Qt.alpha(Colours.palette.m3onSurface, 0.65)
+                    color: tile.active ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                     elide: Text.ElideRight
                 }
@@ -414,91 +555,89 @@ ColumnLayout {
         }
     }
 
-    component QsSlider: GlassRect {
+    component QsSlider: ColumnLayout {
         id: slider
 
+        required property string title
         required property string icon
         required property real value
         required property string label
+        property bool iconActionAvailable
+        property string iconActionName
 
         signal moved(v: real)
         signal iconClicked
 
-        implicitHeight: 36
-        radius: Tokens.rounding.full
-        glassLevel: 0
-        glassHighlight: false
-        clip: true
-
-        // Glowing Liquid Glass Fill Capsule
-        GlassRect {
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: Math.max(height, parent.width * Math.max(0, Math.min(1, slider.value)))
-            radius: Tokens.rounding.full
-            glassLevel: 2
-            color: Qt.alpha(Colours.palette.m3primary, 0.52)
-            border.color: Colours.glass.borderStrong
-
-            Behavior on width {
-                enabled: !dragArea.pressed
-                Anim {
-                    type: Anim.FastSpatial
-                }
-            }
-        }
+        spacing: Tokens.spacing.extraSmall
 
         RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Tokens.padding.medium
-            anchors.rightMargin: Tokens.padding.medium
-            z: 2
+            Layout.fillWidth: true
 
-            MaterialIcon {
-                text: slider.icon
-                color: Colours.palette.m3onSurface
-                fontStyle: Tokens.font.icon.small
-                fill: 1
+            IconButton {
+                visible: slider.iconActionAvailable
+                type: IconButton.Text
+                icon: slider.icon
+                Accessible.name: slider.iconActionName
+                onClicked: slider.iconClicked()
             }
 
-            Item {
+            MaterialIcon {
+                visible: !slider.iconActionAvailable
+                text: slider.icon
+                color: Colours.palette.m3onSurfaceVariant
+                fontStyle: Tokens.font.icon.small
+            }
+
+            StyledText {
                 Layout.fillWidth: true
+                text: slider.title
+                font: Tokens.font.label.large
             }
 
             StyledText {
                 text: slider.label
-                color: Colours.palette.m3onSurface
-                font: Tokens.font.label.small
+                color: Colours.palette.m3onSurfaceVariant
+                font: Tokens.font.mono.small
             }
         }
 
-        CustomMouseArea {
-            id: dragArea
+        Controls.Slider {
+            id: track
 
-            anchors.fill: parent
-            z: 3
-            cursorShape: Qt.PointingHandCursor
-            preventStealing: true
+            Layout.fillWidth: true
+            implicitHeight: 28
+            from: 0
+            to: 1
+            stepSize: 0.01
+            value: slider.value
+            Accessible.name: slider.title
+            onMoved: slider.moved(value)
 
-            function applyX(mx: real): void {
-                const v = Math.max(0, Math.min(1, mx / Math.max(1, width)));
-                slider.moved(v);
+            background: Rectangle {
+                x: track.leftPadding
+                y: track.height / 2 - height / 2
+                width: track.availableWidth
+                height: 4
+                radius: height / 2
+                color: Colours.palette.m3surfaceContainerHighest
+
+                Rectangle {
+                    width: track.visualPosition * parent.width
+                    height: parent.height
+                    radius: height / 2
+                    color: Colours.palette.m3primary
+                }
             }
 
-            onPressed: e => {
-                if (e.x < 34)
-                    slider.iconClicked();
-                else
-                    applyX(e.x);
-            }
-            onPositionChanged: e => {
-                if (pressed)
-                    applyX(e.x);
-            }
-            function onWheel(e: WheelEvent): void {
-                const step = e.angleDelta.y > 0 ? 0.05 : -0.05;
-                slider.moved(Math.max(0, Math.min(1, slider.value + step)));
+            handle: Rectangle {
+                implicitWidth: 13
+                implicitHeight: 13
+                x: track.leftPadding + track.visualPosition * (track.availableWidth - width)
+                y: track.height / 2 - height / 2
+                radius: width / 2
+                color: Colours.palette.m3primary
+                border.width: track.activeFocus ? 2 : 0
+                border.color: Colours.palette.m3onPrimary
             }
         }
     }

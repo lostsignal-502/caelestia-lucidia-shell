@@ -56,25 +56,25 @@ RowLayout {
         // --- HERO CARD: Avatar + Greeting + System Identity + Live Clock & Weather ---
         GlassRect {
             Layout.fillWidth: true
-            implicitHeight: heroRow.implicitHeight + Tokens.padding.large * 2
-            radius: Tokens.rounding.large
-            glassLevel: 1
+            implicitHeight: heroRow.implicitHeight + Tokens.padding.medium * 2
+            color: "transparent"
+            border.width: 0
 
             RowLayout {
                 id: heroRow
 
                 anchors.fill: parent
-                anchors.margins: Tokens.padding.large
+                anchors.margins: Tokens.padding.medium
                 spacing: Tokens.spacing.medium
 
                 // Perfect Circular Liquid Glass Avatar (ClipRect clips Visual cleanly!)
                 Item {
-                    implicitWidth: 58
-                    implicitHeight: 58
+                    implicitWidth: 48
+                    implicitHeight: 48
 
                     ClipRect {
                         anchors.fill: parent
-                        radius: 29
+                        radius: 24
                         color: Qt.alpha(Colours.palette.m3primary, 0.20)
 
                         Visual {
@@ -94,16 +94,8 @@ RowLayout {
                         }
                     }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 29
-                        color: "transparent"
-                        border.width: 1.5
-                        border.color: Colours.glass.borderStrong
-                    }
-
                     StateLayer {
-                        radius: 29
+                        radius: 24
                         onClicked: {
                             root.screenState.dashboard = false;
                             root.facePicker.open();
@@ -131,13 +123,6 @@ RowLayout {
                         font: Tokens.font.body.small
                         elide: Text.ElideRight
                     }
-                }
-
-                // Vertical Hairline Divider
-                Rectangle {
-                    implicitWidth: 1
-                    implicitHeight: 40
-                    color: Colours.glass.borderSubtle
                 }
 
                 // Live Digital Clock + Weather Glance
@@ -176,9 +161,8 @@ RowLayout {
 
         // --- QUICK SETTINGS CONTROL DECK (Floating capsules directly on the Liquid Glass canvas — no squarey box!) ---
         QuickSettings {
-            id: qsContent
-
             Layout.fillWidth: true
+            screenState: root.screenState
         }
     }
 

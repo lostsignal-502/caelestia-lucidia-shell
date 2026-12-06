@@ -60,6 +60,7 @@ PersistentProperties {
     }
 
     // Dashboard state
+    property bool desktopToolsExpanded
     property int dashboardTab
     property date dashboardDate: new Date()
 }
